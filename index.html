@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      (function () {
+        var routes = {
+          diagnostico: 1,
+          caixa: 1,
+          termometro: 1,
+          calendario: 1,
+          ferramentas: 1,
+          consultor: 1,
+          duvidas: 1,
+        }
+        function appRoot(pathname) {
+          var clean = pathname.replace(/\/(?:index|404)\.html$/i, '')
+          var parts = clean.replace(/\/+$/, '').split('/').filter(Boolean)
+          if (parts.length && routes[parts[parts.length - 1]]) parts.pop()
+          return '/' + (parts.length ? parts.join('/') + '/' : '')
+        }
+        var params = new URLSearchParams(location.search)
+        var fallback = params.get('p')
+        var root = appRoot(location.pathname)
+        if (fallback && fallback.charAt(0) === '/') {
+          params.delete('p')
+          var query = params.toString()
+          location.replace(root + '#' + fallback + (query ? '?' + query : ''))
+          return
+        }
+        var parts = location.pathname.replace(/\/+$/, '').split('/').filter(Boolean)
+        var last = parts[parts.length - 1]
+        if (last && routes[last] && location.hash.indexOf('#/') !== 0) {
+          location.replace(root + '#/' + last + location.search)
+        }
+      })()
+    </script>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0A5C3B" />
+    <meta
+      name="description"
+      content="EmDia — Gestão Fiscal. Organize o faturamento, o enquadramento de 2027 e as obrigações do MEI e do nanoempreendedor, direto no celular."
+    />
+    <title>EmDia — Gestão Fiscal</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>
