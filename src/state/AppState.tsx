@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { saveAutoBackup } from '../lib/autoBackup'
 import { buildExampleStore } from '../lib/example'
 import { clearStore, emptyStore, loadStore, normalizeStore, saveStore } from '../lib/storage'
 import type {
@@ -38,6 +39,7 @@ const AppStateContext = createContext<AppStateValue | null>(null)
 
 function persist(next: AppStore): AppStore {
   saveStore(next)
+  void saveAutoBackup(next).catch(() => undefined)
   return next
 }
 
@@ -152,8 +154,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         )
       },
       resetAll: () => {
-        clearStore()
-        setStore(emptyStore())
+        void saveAutoBackup(store)
+          .catch(() => undefined)
+          .finally(() => {
+            clearStore()
+            setStore(emptyStore())
+          })
       },
     }),
     [store],

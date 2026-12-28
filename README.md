@@ -1,6 +1,6 @@
 # EmDia — Gestão Fiscal
 
-Assistente pessoal de organização fiscal e de caixa para nanoempreendedores, MEIs e pequenos comerciantes brasileiros. O app funciona no celular como PWA e guarda os dados no próprio aparelho (`localStorage`), sem backend e sem custo de servidor.
+Assistente pessoal de organização fiscal e de caixa para nanoempreendedores, MEIs e pequenos comerciantes brasileiros. O app funciona no celular como PWA, abre offline depois da primeira visita e guarda os dados no próprio aparelho (`localStorage` + backup automático em IndexedDB), sem backend e sem custo de servidor.
 
 ## O que o app faz
 
@@ -14,6 +14,9 @@ Assistente pessoal de organização fiscal e de caixa para nanoempreendedores, M
 - Consultor EmDia com guia fiscal 2027 por ramo, chat local, busca e comparador de fornecedores
 - Tira-dúvidas da Reforma Tributária 2027
 - Aviso legal: o EmDia não substitui contador com CRC
+- Termos de Uso e Política de Privacidade (LGPD), com aceite na primeira visita
+- Funciona offline depois da primeira visita, com aviso quando a internet cai
+- Rascunho automático do Caixa e do Diagnóstico, e backup automático no aparelho
 
 ## Como rodar
 

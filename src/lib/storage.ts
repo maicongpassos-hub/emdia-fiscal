@@ -87,6 +87,14 @@ export function normalizeStore(parsed: Omit<Partial<AppStore>, 'version'> & { ve
   }
 }
 
+export function hasPersistedStore(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY) !== null
+  } catch {
+    return false
+  }
+}
+
 export function loadStore(): AppStore {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)

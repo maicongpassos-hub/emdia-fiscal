@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CeilingRuler } from '../components/CeilingRuler'
 import { Monogram, Wordmark } from '../components/Brand'
 import { InkStamp } from '../components/InkStamp'
+import { listSnapshots, shouldOfferRestore, snapshotHasData, type BackupSnapshot } from '../lib/autoBackup'
 import { cashSummary } from '../lib/cash'
 import { formatBRL, todayISO } from '../lib/money'
 import { ceilingProximityMessage, currentMonthLabel, monthDueItemsForStore } from '../lib/monthDue'
@@ -14,6 +16,7 @@ import {
   previousPeriodDate,
 } from '../lib/periods'
 import { whatsappInviteUrl } from '../lib/share'
+import { hasPersistedStore } from '../lib/storage'
 import { activeLimit, REGIME_LABEL, thermometerTone } from '../lib/tax'
 import type { CashPeriod } from '../lib/types'
 import { useAppState } from '../state/AppState'
@@ -21,7 +24,8 @@ import { useAppState } from '../state/AppState'
 const PERIODS: CashPeriod[] = ['diario', 'semanal', 'mensal']
 
 export function HomePage() {
-  const { store, loadExample, resetAll, saveCashPeriod, toggleDas, toggleTask } = useAppState()
+  const { store, loadExample, resetAll, restoreStore, saveCashPeriod, toggleDas, toggleTask } = useAppState()
+  const [recovery, setRecovery] = useState<BackupSnapshot | null>(null)
   const today = todayISO()
   const annual = cashSummary(store.entries, store.expenses)
   const { limit, label } = activeLimit(store.profile)
@@ -40,6 +44,22 @@ export function HomePage() {
     else toggleTask(stampId)
   }
 
+  useEffect(() => {
+    let cancelled = false
+    void listSnapshots()
+      .then((snapshots) => {
+        if (cancelled) return
+        const useful = snapshots.find(snapshotHasData) ?? null
+        setRecovery(shouldOfferRestore(!hasPersistedStore(), snapshots) ? useful : null)
+      })
+      .catch(() => {
+        if (!cancelled) setRecovery(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [store])
+
   return (
     <>
       <header className="masthead">
@@ -56,6 +76,26 @@ export function HomePage() {
           Veja o que vence neste mês, quanto ainda cabe no limite do ano e o dinheiro do período.
         </p>
       </header>
+
+      {recovery ? (
+        <aside className="banner restore-banner" role="status">
+          <strong>Encontramos um backup automático neste aparelho.</strong>
+          <p>
+            Os dados principais foram apagados, mas o EmDia guardou {recovery.entryCount} registros. Você pode recuperar
+            com 1 toque.
+          </p>
+          <button
+            className="btn btn-primary"
+            type="button"
+            onClick={() => {
+              restoreStore(recovery.store)
+              setRecovery(null)
+            }}
+          >
+            Recuperar backup automático
+          </button>
+        </aside>
+      ) : null}
 
       {store.exampleActive ? <p className="banner">Exemplo de mercadinho MEI carregado, com vendas e despesas.</p> : null}
 

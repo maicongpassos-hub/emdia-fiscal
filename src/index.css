@@ -621,6 +621,69 @@ h1, h2, h3, p, .lede, .muted { overflow-wrap: anywhere; }
   cursor: pointer;
 }
 
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.consent-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+  box-shadow: inset 3px 0 0 var(--green);
+}
+
+.status-banner {
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-weight: 650;
+}
+
+.status-offline {
+  background: var(--gold-soft);
+  color: var(--ink);
+  border: 1px solid rgba(230, 168, 0, 0.45);
+}
+
+.status-online {
+  background: var(--mint);
+  color: var(--green-deep);
+  border: 1px solid rgba(13, 110, 73, 0.28);
+}
+
+.restore-banner {
+  display: grid;
+  gap: 10px;
+}
+
+.security-center { display: grid; gap: 12px; }
+
+.backup-status {
+  font-weight: 650;
+}
+
+.snapshot-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.snapshot-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
 .trial-badge {
   width: fit-content;
   border: 1px solid var(--line);

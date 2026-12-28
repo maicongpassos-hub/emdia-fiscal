@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CeilingRuler } from '../components/CeilingRuler'
+import { SecurityCenter } from '../components/SecurityCenter'
 import {
   EXPENSE_LABEL,
   buildMonthlyReport,
@@ -7,6 +8,13 @@ import {
   downloadText,
   toCsv,
 } from '../lib/cash'
+import {
+  clearCaixaDraft,
+  loadCaixaDraft,
+  saveCaixaDraft,
+  type ExpenseDraft,
+  type RevenueDraft,
+} from '../lib/drafts'
 import { formatBRL, parseBRL, todayISO } from '../lib/money'
 import { MONTHS_2027 } from '../lib/obligations'
 import {
@@ -22,26 +30,8 @@ import {
   revenuePeriodLabel,
 } from '../lib/periods'
 import { activeLimit, monthsElapsedIn2027, projectYearEnd, thermometerTone } from '../lib/tax'
-import type { CashPeriod, ExpenseCategory, RevenueCategory, RevenueEntry, RevenuePeriod } from '../lib/types'
+import type { CashPeriod, ExpenseCategory, RevenueEntry, RevenuePeriod } from '../lib/types'
 import { useAppState } from '../state/AppState'
-
-type RevenueDraft = {
-  id?: string
-  date: string
-  description: string
-  category: RevenueCategory
-  hasInvoice: boolean
-  amount: string
-  period: RevenuePeriod
-}
-
-type ExpenseDraft = {
-  id?: string
-  date: string
-  description: string
-  category: ExpenseCategory
-  amount: string
-}
 
 const PERIODS: CashPeriod[] = ['diario', 'semanal', 'mensal']
 
@@ -71,16 +61,16 @@ export function CaixaPage() {
     updateExpense,
     deleteExpense,
     loadExample,
-    restoreStore,
     resetAll,
     saveCashPeriod,
   } = useAppState()
-  const [tab, setTab] = useState<'entradas' | 'despesas'>('entradas')
-  const [revenueDraft, setRevenueDraft] = useState<RevenueDraft | null>(null)
-  const [expenseDraft, setExpenseDraft] = useState<ExpenseDraft | null>(null)
+  const restoredDraft = loadCaixaDraft()
+  const [tab, setTab] = useState<'entradas' | 'despesas'>(restoredDraft?.expense && !restoredDraft.revenue ? 'despesas' : 'entradas')
+  const [revenueDraft, setRevenueDraft] = useState<RevenueDraft | null>(restoredDraft?.revenue ?? null)
+  const [expenseDraft, setExpenseDraft] = useState<ExpenseDraft | null>(restoredDraft?.expense ?? null)
+  const [draftRestored, setDraftRestored] = useState(Boolean(restoredDraft))
   const [cursor, setCursor] = useState(() => todayISO())
   const [monthKey, setMonthKey] = useState(() => todayISO().slice(0, 7))
-  const fileRef = useRef<HTMLInputElement>(null)
   const period = store.cashPeriod
 
   const { limit, label } = activeLimit(store.profile)
@@ -103,6 +93,11 @@ export function CaixaPage() {
     [annual.gross, months, limit],
   )
 
+  useEffect(() => {
+    if (!revenueDraft && !expenseDraft) return
+    saveCaixaDraft({ revenue: revenueDraft, expense: expenseDraft })
+  }, [revenueDraft, expenseDraft])
+
   function saveRevenue() {
     if (!revenueDraft) return
     const amount = parseBRL(revenueDraft.amount)
@@ -122,6 +117,8 @@ export function CaixaPage() {
     if (revenueDraft.id) updateEntry({ ...payload, id: revenueDraft.id })
     else addEntry(payload)
     setRevenueDraft(null)
+    setDraftRestored(false)
+    if (!expenseDraft) clearCaixaDraft()
   }
 
   function saveExpense() {
@@ -140,15 +137,8 @@ export function CaixaPage() {
     if (expenseDraft.id) updateExpense({ ...payload, id: expenseDraft.id })
     else addExpense(payload)
     setExpenseDraft(null)
-  }
-
-  async function restoreFile(file: File) {
-    try {
-      const parsed = JSON.parse(await file.text()) as unknown
-      if (!restoreStore(parsed)) window.alert('Esse arquivo não é um backup válido do EmDia.')
-    } catch {
-      window.alert('Não consegui ler o backup.')
-    }
+    setDraftRestored(false)
+    if (!revenueDraft) clearCaixaDraft()
   }
 
   return (
@@ -160,6 +150,9 @@ export function CaixaPage() {
       </header>
 
       {store.exampleActive ? <p className="banner">Exemplo do mercadinho MEI, com vendas e despesas.</p> : null}
+      {draftRestored ? (
+        <p className="banner">Rascunho recuperado neste aparelho. Continue de onde parou ou descarte o rascunho.</p>
+      ) : null}
       {tone === 'alert' ? (
         <p className="alert-banner">
           <strong>Limite quase no fim.</strong> Você já passou de 90% do limite do ano.
@@ -349,31 +342,10 @@ export function CaixaPage() {
           >
             Exportar CSV
           </button>
-          <button
-            className="btn btn-ghost"
-            type="button"
-            onClick={() =>
-              downloadText('emdia-backup.json', JSON.stringify(store, null, 2), 'application/json')
-            }
-          >
-            Backup JSON
-          </button>
-          <button className="btn btn-ghost" type="button" onClick={() => fileRef.current?.click()}>
-            Restaurar backup
-          </button>
-          <input
-            ref={fileRef}
-            className="sr-only"
-            type="file"
-            accept="application/json"
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              if (file) void restoreFile(file)
-              event.target.value = ''
-            }}
-          />
         </div>
       </section>
+
+      <SecurityCenter />
 
       <section className="card no-print">
         <div className="actions">
@@ -404,7 +376,13 @@ export function CaixaPage() {
       </div>
 
       {revenueDraft ? (
-        <div className="sheet-backdrop" onClick={() => setRevenueDraft(null)}>
+        <div
+          className="sheet-backdrop"
+          onClick={() => {
+            if (revenueDraft) saveCaixaDraft({ revenue: revenueDraft, expense: expenseDraft })
+            setRevenueDraft(null)
+          }}
+        >
           <div className="sheet" onClick={(event) => event.stopPropagation()}>
             <h2>{revenueDraft.id ? 'Editar faturamento' : 'Novo faturamento'}</h2>
             <div className="segmented three">
@@ -446,12 +424,29 @@ export function CaixaPage() {
               <input id="valor" inputMode="decimal" value={revenueDraft.amount} onChange={(event) => setRevenueDraft({ ...revenueDraft, amount: event.target.value })} />
             </div>
             <button className="btn btn-primary" type="button" onClick={saveRevenue}>Salvar lançamento</button>
+            <button
+              className="btn btn-ghost"
+              type="button"
+              onClick={() => {
+                setRevenueDraft(null)
+                setDraftRestored(false)
+                if (!expenseDraft) clearCaixaDraft()
+              }}
+            >
+              Descartar rascunho
+            </button>
           </div>
         </div>
       ) : null}
 
       {expenseDraft ? (
-        <div className="sheet-backdrop" onClick={() => setExpenseDraft(null)}>
+        <div
+          className="sheet-backdrop"
+          onClick={() => {
+            if (expenseDraft) saveCaixaDraft({ revenue: revenueDraft, expense: expenseDraft })
+            setExpenseDraft(null)
+          }}
+        >
           <div className="sheet" onClick={(event) => event.stopPropagation()}>
             <h2>{expenseDraft.id ? 'Editar despesa' : 'Nova despesa'}</h2>
             <div className="field">
@@ -475,6 +470,17 @@ export function CaixaPage() {
               <input id="despesa-valor" inputMode="decimal" value={expenseDraft.amount} onChange={(event) => setExpenseDraft({ ...expenseDraft, amount: event.target.value })} />
             </div>
             <button className="btn btn-primary" type="button" onClick={saveExpense}>Salvar despesa</button>
+            <button
+              className="btn btn-ghost"
+              type="button"
+              onClick={() => {
+                setExpenseDraft(null)
+                setDraftRestored(false)
+                if (!revenueDraft) clearCaixaDraft()
+              }}
+            >
+              Descartar rascunho
+            </button>
           </div>
         </div>
       ) : null}

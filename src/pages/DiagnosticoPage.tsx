@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Monogram } from '../components/Brand'
 import { LegalNote } from '../components/LegalNote'
+import { clearDiagnosisDraft, loadDiagnosisDraft, saveDiagnosisDraft } from '../lib/drafts'
 import { formatBRL, parseBRL } from '../lib/money'
 import { diagnosisShareUrl } from '../lib/pages'
 import { whatsappInviteUrl } from '../lib/share'
@@ -20,14 +21,34 @@ const EMPTY: DiagnosisAnswers = {
 export function DiagnosticoPage() {
   const [params, setParams] = useSearchParams()
   const shared = useMemo(() => decodeAnswers(params), [params])
+  const restored = useMemo(() => {
+    if (shared) return null
+    const draft = loadDiagnosisDraft()
+    if (!draft) return null
+    if (draft.step === 1 && draft.revenueText.trim() === '' && draft.answers.revenue === 0) return null
+    return draft
+  }, [shared])
   const { saveProfile } = useAppState()
-  const [step, setStep] = useState(shared ? 4 : 1)
-  const [answers, setAnswers] = useState<DiagnosisAnswers>(shared ?? EMPTY)
-  const [revenueText, setRevenueText] = useState(shared ? String(shared.revenue).replace('.', ',') : '')
+  const [step, setStep] = useState(shared ? 4 : (restored?.step ?? 1))
+  const [answers, setAnswers] = useState<DiagnosisAnswers>(shared ?? restored?.answers ?? EMPTY)
+  const [revenueText, setRevenueText] = useState(
+    shared ? String(shared.revenue).replace('.', ',') : (restored?.revenueText ?? ''),
+  )
   const [saved, setSaved] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [draftRestored, setDraftRestored] = useState(Boolean(restored))
 
   const result = step === 4 ? classify(answers) : null
+
+  useEffect(() => {
+    if (shared) return
+    if (step === 1 && revenueText.trim() === '' && answers.revenue === 0) return
+    saveDiagnosisDraft({
+      step: step as 1 | 2 | 3 | 4,
+      answers,
+      revenueText,
+    })
+  }, [answers, revenueText, shared, step])
 
   function goResult(next: DiagnosisAnswers) {
     setAnswers(next)
@@ -57,6 +78,9 @@ export function DiagnosticoPage() {
         <p className="badge">Diagnóstico de enquadramento</p>
         <h1 className="page-title">Onde você entra em 2027?</h1>
         <p className="lede">Quatro perguntas em linguagem de balcão. Sem juridiquês.</p>
+        {draftRestored ? (
+          <p className="banner">Rascunho do diagnóstico recuperado neste aparelho. Continue de onde parou.</p>
+        ) : null}
         <div className="wizard-steps" aria-hidden="true">
           {[1, 2, 3, 4].map((item) => (
             <span key={item} className={step >= item ? 'on' : ''} />
@@ -254,6 +278,10 @@ export function DiagnosticoPage() {
               onClick={() => {
                 setStep(1)
                 setSaved(false)
+                setDraftRestored(false)
+                setAnswers(EMPTY)
+                setRevenueText('')
+                clearDiagnosisDraft()
                 setParams({}, { replace: true })
               }}
             >

@@ -1,6 +1,8 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { AppMark, Wordmark } from './Brand'
+import { ConsentBanner } from './ConsentBanner'
 import { LegalNote } from './LegalNote'
+import { OfflineBanner } from './OfflineBanner'
 
 const NAV = [
   { to: '/', label: 'Início', icon: 'inicio' },
@@ -42,6 +44,8 @@ export function Layout() {
           <span className="year-chip">Edição 2027</span>
         </header>
         <main className="page">
+          <OfflineBanner />
+          <ConsentBanner />
           <Outlet />
           <LegalNote compact />
         </main>
