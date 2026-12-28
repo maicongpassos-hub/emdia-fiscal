@@ -1,3 +1,4 @@
+import { isCashPeriod } from './periods.ts'
 import { isBusinessCategory } from './sectors.ts'
 import type { AppStore, BusinessCategory, ExpenseEntry, RevenueEntry, Supplier } from './types.ts'
 
@@ -14,6 +15,7 @@ export const emptyStore = (): AppStore => ({
   businessCategory: null,
   city: '',
   suppliers: [],
+  cashPeriod: 'diario',
 })
 
 function normalizeEntry(entry: Partial<RevenueEntry>): RevenueEntry | null {
@@ -25,6 +27,7 @@ function normalizeEntry(entry: Partial<RevenueEntry>): RevenueEntry | null {
     category: entry.category === 'servicos' ? 'servicos' : 'comercio',
     amount: entry.amount,
     hasInvoice: Boolean(entry.hasInvoice),
+    period: isCashPeriod(entry.period) ? entry.period : 'diario',
   }
 }
 
@@ -80,6 +83,7 @@ export function normalizeStore(parsed: Omit<Partial<AppStore>, 'version'> & { ve
     suppliers: Array.isArray(parsed.suppliers)
       ? parsed.suppliers.map(normalizeSupplier).filter((entry): entry is Supplier => entry !== null)
       : [],
+    cashPeriod: isCashPeriod(parsed.cashPeriod) ? parsed.cashPeriod : 'diario',
   }
 }
 

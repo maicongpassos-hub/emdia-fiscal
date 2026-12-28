@@ -8,11 +8,14 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test src/lib/tax.test.ts src/lib/tools.test.ts src/lib/advisor.test.ts src/lib/pages.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/tax.test.ts src/lib/tools.test.ts src/lib/advisor.test.ts src/lib/pages.test.ts src/lib/periods.test.ts src/lib/agenda.test.ts"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "@fontsource-variable/dm-sans": "^6.0.0",
     "@fontsource-variable/inter": "^6.0.1",
     "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8"

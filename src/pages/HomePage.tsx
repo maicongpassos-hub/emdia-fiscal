@@ -1,103 +1,139 @@
 import { Link } from 'react-router-dom'
-import { formatBRL, formatPercent } from '../lib/money'
+import { CeilingRuler } from '../components/CeilingRuler'
+import { Monogram, Wordmark } from '../components/Brand'
+import { nextDueForStore } from '../lib/agenda'
 import { cashSummary } from '../lib/cash'
+import { formatBRL, todayISO } from '../lib/money'
+import {
+  compareAmount,
+  formatPeriodLabel,
+  PERIOD_HOME_LABEL,
+  PERIOD_LABEL,
+  periodSummary,
+  previousPeriodDate,
+} from '../lib/periods'
 import { activeLimit, REGIME_LABEL, thermometerTone } from '../lib/tax'
+import type { CashPeriod } from '../lib/types'
 import { useAppState } from '../state/AppState'
 
+const PERIODS: CashPeriod[] = ['diario', 'semanal', 'mensal']
+
 export function HomePage() {
-  const { store, loadExample, resetAll } = useAppState()
-  const summary = cashSummary(store.entries, store.expenses)
+  const { store, loadExample, resetAll, saveCashPeriod } = useAppState()
+  const today = todayISO()
+  const annual = cashSummary(store.entries, store.expenses)
   const { limit, label } = activeLimit(store.profile)
-  const ratio = limit > 0 ? summary.gross / limit : 0
+  const ratio = limit > 0 ? annual.gross / limit : 0
   const tone = thermometerTone(ratio)
-  const remaining = Math.max(0, limit - summary.gross)
-  const paidCount = Object.values(store.dasPaid).filter(Boolean).length
-  const regimePill = store.profile ? `${REGIME_LABEL[store.profile.regime]} 2027` : 'Sem diagnóstico'
+  const period = store.cashPeriod
+  const current = periodSummary(store.entries, store.expenses, today, period)
+  const previous = periodSummary(store.entries, store.expenses, previousPeriodDate(today, period), period)
+  const nextDue = nextDueForStore(store, today)
+  const regimeLine = store.profile ? `Regime ${REGIME_LABEL[store.profile.regime]}` : 'Regime a definir'
 
   return (
     <>
-      <section className="hero-balance">
-        <div className="row-between">
-          <span className="pill">{regimePill}</span>
-          <span className="pill">{formatPercent(ratio * 100)} do teto</span>
-        </div>
-        <div>
-          <p className="muted">Faturamento bruto 2027</p>
-          <p className="balance-amount money">
-            {formatBRL(summary.gross)} <span style={{ fontSize: '0.55em', opacity: 0.8 }}>/ {formatBRL(limit)}</span>
-          </p>
-        </div>
-        <div className={`progress ${tone === 'attention' ? 'gold' : tone === 'alert' ? 'ink' : ''}`}>
-          <span style={{ width: `${Math.min(100, ratio * 100)}%` }} />
+      <header className="masthead">
+        <p className="masthead-kicker">Edição 2027 · {regimeLine}</p>
+        <div className="masthead-brand">
+          <div>
+            <Wordmark />
+            <h1 className="page-title">O ofício em dia, no papel do balcão.</h1>
+          </div>
+          <Monogram className="masthead-seal" />
         </div>
         <p className="lede">
-          {label}. Folga de {formatBRL(remaining)}. O teto olha só o faturamento bruto.
+          Almanaque do comerciante: teto do ano, próximo tributo e o resumo do período.
         </p>
-        <div className="actions">
-          <Link className="btn btn-light" to="/diagnostico">
-            Fazer diagnóstico
-          </Link>
-          <Link className="btn btn-gold" to="/caixa">
-            Abrir o caixa
-          </Link>
-        </div>
-      </section>
+      </header>
 
-      {store.exampleActive ? (
-        <p className="banner">Exemplo de mercadinho MEI carregado, com vendas e despesas.</p>
-      ) : null}
-
+      {store.exampleActive ? <p className="banner">Exemplo de mercadinho MEI carregado, com vendas e despesas.</p> : null}
       {tone === 'alert' ? (
         <p className="alert-banner">
           <strong>Limite em alerta.</strong> O faturamento bruto passou de 90% do teto. Revise o ritmo das vendas.
         </p>
       ) : null}
 
-      <section className="stat-grid">
-        <article className="stat">
-          <span>Despesas</span>
-          <strong className="money">{formatBRL(summary.spent)}</strong>
+      <CeilingRuler gross={annual.gross} limit={limit} label={label} ratio={ratio} />
+
+      <section className="editorial-index">
+        <article className="index-block">
+          <p className="index-no">01</p>
+          <h2>Próximo tributo</h2>
+          <p className="index-title">{nextDue.title}</p>
+          <p className="money index-amount">{nextDue.amountLabel}</p>
+          <p className="muted">
+            Vence {nextDue.dueLabel}. {nextDue.detail}
+          </p>
+          <Link className="btn btn-primary" to="/calendario">
+            Abrir a agenda
+          </Link>
         </article>
-        <article className={summary.profit >= 0 ? 'stat profit' : 'stat'}>
-          <span>Lucro líquido</span>
-          <strong className="money">{formatBRL(summary.profit)}</strong>
-        </article>
-        <article className="stat">
-          <span>Reserva / pró-labore</span>
-          <strong className="money">{formatBRL(summary.reserve)}</strong>
-        </article>
-        <article className="stat">
-          <span>DAS em dia</span>
-          <strong>{paidCount} de 12</strong>
+        <article className="index-block">
+          <p className="index-no">02</p>
+          <h2>Resumo do período</h2>
+          <div className="segmented three" role="group" aria-label="Período do resumo">
+            {PERIODS.map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={period === item}
+                onClick={() => saveCashPeriod(item)}
+              >
+                {PERIOD_HOME_LABEL[item]}
+              </button>
+            ))}
+          </div>
+          <p className="muted">
+            {PERIOD_LABEL[period]} · {formatPeriodLabel(today, period)}
+          </p>
+          <dl className="ledger">
+            <div>
+              <dt>Faturamento</dt>
+              <dd className="money">{formatBRL(current.gross)}</dd>
+            </div>
+            <div>
+              <dt>Despesas</dt>
+              <dd className="money">{formatBRL(current.spent)}</dd>
+            </div>
+            <div>
+              <dt>Lucro líquido</dt>
+              <dd className={current.profit >= 0 ? 'money kpi-profit' : 'money'}>{formatBRL(current.profit)}</dd>
+            </div>
+          </dl>
+          <p className="muted">Faturamento {compareAmount(current.gross, previous.gross)}.</p>
+          <Link className="btn btn-gold" to="/caixa">
+            Lançar no caixa
+          </Link>
         </article>
       </section>
 
-      <section className="tile-grid">
-        <Link className="tile" to="/diagnostico">
-          <span>Diagnóstico</span>
-          <strong>Enquadramento 2027</strong>
+      <nav className="chapter-list" aria-label="Capítulos">
+        <Link to="/diagnostico">
+          <span>03</span>
+          <strong>Diagnóstico 2027</strong>
         </Link>
-        <Link className="tile" to="/caixa">
-          <span>Caixa</span>
-          <strong>Entradas e despesas</strong>
+        <Link to="/caixa">
+          <span>04</span>
+          <strong>Caixa do período</strong>
         </Link>
-        <Link className="tile" to="/calendario">
-          <span>Agenda</span>
-          <strong>DAS e obrigações</strong>
+        <Link to="/calendario">
+          <span>05</span>
+          <strong>Agenda de tributos</strong>
         </Link>
-        <Link className="tile" to="/ferramentas">
-          <span>Ferramentas</span>
-          <strong>Preço e funcionário</strong>
+        <Link to="/ferramentas">
+          <span>06</span>
+          <strong>Preço e ofício</strong>
         </Link>
-        <Link className="tile" to="/consultor">
-          <span>Consultor</span>
-          <strong>Ramo e fornecedor</strong>
+        <Link to="/consultor">
+          <span>07</span>
+          <strong>Consultor do ramo</strong>
         </Link>
-      </section>
+      </nav>
 
       <section className="grid-2">
         <article className="card">
-          <h2>Ver o app cheio</h2>
+          <h2>Ver o almanaque cheio</h2>
           <p className="muted">Carrega o mercadinho MEI com vendas, despesas, teto e DAS.</p>
           <button className="btn btn-gold" type="button" onClick={loadExample}>
             Carregar exemplo de mercadinho MEI

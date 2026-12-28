@@ -67,6 +67,7 @@ export function buildExampleStore(): AppStore {
     category,
     amount,
     hasInvoice,
+    period: 'diario',
   }))
 
   const expenseEntries: ExpenseEntry[] = []
@@ -150,6 +151,7 @@ export function buildExampleStore(): AppStore {
     exampleActive: true,
     businessCategory: 'mercadinho',
     city: 'Campinas/SP',
+    cashPeriod: 'diario',
     suppliers: [
       {
         id: 'forn-1',

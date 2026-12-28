@@ -8,7 +8,7 @@ type BrandProps = {
 export function Wordmark({ className, title = 'EmDia' }: BrandProps) {
   return (
     <span className={className ? `wordmark ${className}` : 'wordmark'} aria-label={title}>
-      EmD<span className="wordmark-i">ı</span>a
+      EmDia
     </span>
   )
 }
@@ -18,14 +18,14 @@ export function Monogram({ className, title = 'Selo ED EmDia' }: BrandProps) {
   return (
     <svg className={className} viewBox="0 0 128 128" role="img" aria-label={title}>
       <title>{title}</title>
-      <circle cx="64" cy="64" r="60" fill="#FFFFFF" stroke="#0E7C52" strokeWidth="2.5" />
+      <rect x="6" y="6" width="116" height="116" rx="8" fill="#FCF9F2" stroke="#0D6E49" strokeWidth="2" />
       <MonogramMark x={22} y={28} />
       <defs>
-        <path id={arcId} d="M26 86 A40 40 0 0 0 102 86" />
+        <path id={arcId} d="M26 90 A40 40 0 0 0 102 90" />
       </defs>
-      <text fill="#0A5C3B" fontFamily="'Plus Jakarta Sans Variable', sans-serif" fontSize="6.4" fontWeight="700" letterSpacing="0.5">
+      <text fill="#08472F" fontFamily="'IBM Plex Mono', monospace" fontSize="6.2" fontWeight="500" letterSpacing="0.8">
         <textPath href={`#${arcId}`} startOffset="50%" textAnchor="middle">
-          EM DIA · GESTÃO FISCAL
+          EM DIA · OFÍCIO 2027
         </textPath>
       </text>
     </svg>
@@ -36,8 +36,8 @@ export function AppMark({ className, title = 'EmDia' }: BrandProps) {
   return (
     <svg className={className} viewBox="0 0 128 128" role="img" aria-label={title}>
       <title>{title}</title>
-      <rect width="128" height="128" rx="32" fill="#0E7C52" />
-      <MonogramMark x={24} y={34} ink="#FFFFFF" gold="#F5B700" hole="#0E7C52" />
+      <rect width="128" height="128" rx="8" fill="#0D6E49" />
+      <MonogramMark x={24} y={34} ink="#FCF9F2" gold="#F5B700" hole="#0D6E49" />
     </svg>
   )
 }
@@ -45,9 +45,9 @@ export function AppMark({ className, title = 'EmDia' }: BrandProps) {
 function MonogramMark({
   x,
   y,
-  ink = '#0E7C52',
+  ink = '#0D6E49',
   gold = '#F5B700',
-  hole = '#FFFFFF',
+  hole = '#FCF9F2',
 }: {
   x: number
   y: number
@@ -57,10 +57,10 @@ function MonogramMark({
 }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <rect x="4" y="16" width="11" height="46" rx="2.5" fill={ink} />
-      <rect x="4" y="16" width="34" height="10" rx="2.5" fill={ink} />
-      <rect x="4" y="34" width="26" height="9" rx="2.5" fill={ink} />
-      <rect x="4" y="52" width="36" height="10" rx="2.5" fill={ink} />
+      <rect x="4" y="16" width="11" height="46" rx="1" fill={ink} />
+      <rect x="4" y="16" width="34" height="10" rx="1" fill={ink} />
+      <rect x="4" y="34" width="26" height="9" rx="1" fill={ink} />
+      <rect x="4" y="52" width="36" height="10" rx="1" fill={ink} />
       <path d="M34 21c8 0 13-5 17-13l11-5-6 14c-4 5-10 8-17 8h-5v-4Z" fill={ink} />
       <path d="M46 4.5 62 0l-5.5 15.5L46 4.5Z" fill={ink} />
       <path

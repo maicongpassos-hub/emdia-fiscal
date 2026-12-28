@@ -1,62 +1,106 @@
-import { formatBRL } from '../lib/money'
-import { MONTHS_2027, OFFICIAL_GUIDES, tasksForRegime } from '../lib/obligations'
+import { Link } from 'react-router-dom'
+import { InkStamp } from '../components/InkStamp'
+import {
+  agendaItemsForStore,
+  monthDueLabel,
+  nextDueForStore,
+  SPHERE_LABEL,
+  taxRamoForStore,
+} from '../lib/agenda'
+import { formatBRL, todayISO } from '../lib/money'
+import { MONTHS_2027, tasksForRegime } from '../lib/obligations'
 import { dasBreakdown, REGIME_LABEL } from '../lib/tax'
 import { useAppState } from '../state/AppState'
 
 export function CalendarioPage() {
   const { store, toggleDas, toggleTask } = useAppState()
   const regime = store.profile?.regime ?? null
-  const ramo = store.profile?.answers.ramo ?? 'ambos'
+  const ramo = taxRamoForStore(store)
   const das = dasBreakdown(ramo)
   const tasks = tasksForRegime(regime)
+  const items = agendaItemsForStore(store)
+  const nextDue = nextDueForStore(store, todayISO())
   const showDas = regime !== 'nano'
 
   return (
     <>
-      <section className="hero">
-        <p className="badge">Calendário 2027</p>
-        <h1 className="page-title">O que vence, e o que já está em dia.</h1>
+      <header className="masthead">
+        <p className="masthead-kicker">Agenda 2027 · {store.profile ? REGIME_LABEL[store.profile.regime] : 'Perfil a definir'}</p>
+        <h1 className="page-title">O que vence, onde pagar, e o carimbo EM DIA.</h1>
         <p className="lede">
-          {store.profile
-            ? `Obrigações pensadas para ${REGIME_LABEL[store.profile.regime]}.`
-            : 'Faça o diagnóstico para ajustar a agenda. Enquanto isso, mostramos a rotina do MEI.'}
+          Tributos federais, estaduais e municipais do seu perfil, com o passo a passo em português de balcão.
         </p>
+      </header>
+
+      <section className="due-block">
+        <p className="kicker">Próximo vencimento</p>
+        <h2>{nextDue.title}</h2>
+        <p className="money due-amount">{nextDue.amountLabel}</p>
+        <p className="muted">
+          {nextDue.overdue ? 'Em atraso desde' : 'Vence'} {nextDue.dueLabel}. {nextDue.detail}
+        </p>
+        <a className="btn btn-primary" href={nextDue.href} target="_blank" rel="noreferrer">
+          Abrir o portal oficial
+        </a>
+      </section>
+
+      <section className="card">
+        <h2>Tributos do perfil</h2>
+        <p className="muted">
+          {showDas
+            ? `Referência do DAS: INSS ${formatBRL(das.inss)} + ICMS ${formatBRL(das.icms)} + ISS ${formatBRL(das.iss)} + CBS ${formatBRL(das.cbs)} + IBS ${formatBRL(das.ibs)}. Total ${formatBRL(das.total)}.`
+            : 'No nanoempreendedor não há DAS de MEI. A agenda cobra o controle das receitas e a guarda dos comprovantes.'}
+        </p>
+        <div className="obligation-list">
+          {items.map((item) => {
+            const done = item.stampId ? Boolean(store.tasksDone[item.stampId]) : false
+            return (
+              <article className="obligation" key={item.id}>
+                <div className="row-between">
+                  <p className={`sphere sphere-${item.sphere}`}>{SPHERE_LABEL[item.sphere]}</p>
+                  {done ? <InkStamp /> : null}
+                </div>
+                <h3>{item.title}</h3>
+                <p className="money">{item.amountLabel}</p>
+                <p className="muted">{item.dueLabel}</p>
+                <p>{item.summary}</p>
+                <details className="pay-guide">
+                  <summary>Onde e como pagar (Passo a passo)</summary>
+                  <p className="muted">
+                    Portal: <strong>{item.portalName}</strong>
+                  </p>
+                  <ol className="steps">
+                    {item.steps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
+                  <a className="btn btn-primary" href={item.href} target="_blank" rel="noreferrer">
+                    Abrir {item.portalName}
+                  </a>
+                </details>
+                {item.stampId ? (
+                  <button className="btn btn-ghost" type="button" onClick={() => toggleTask(item.stampId!)}>
+                    {done ? 'Desmarcar' : 'Marcar EM DIA'}
+                  </button>
+                ) : null}
+              </article>
+            )
+          })}
+        </div>
       </section>
 
       {showDas ? (
         <section className="card">
           <h2>DAS mensal — todo dia 20</h2>
-          <p className="muted">
-            Referência de 2027 para o seu ramo: INSS {formatBRL(das.inss)} + ICMS {formatBRL(das.icms)} +
-            ISS {formatBRL(das.iss)} + CBS/IBS {formatBRL(das.cbsIbs)}. Total estimado {formatBRL(das.total)}.
-            O valor oficial sai no PGMEI.
-          </p>
-          <div className="stat-grid">
-            <div className="stat">
-              <span>INSS 5%</span>
-              <strong className="money">{formatBRL(das.inss)}</strong>
-            </div>
-            <div className="stat">
-              <span>ICMS / ISS</span>
-              <strong className="money">{formatBRL(das.icms + das.iss)}</strong>
-            </div>
-            <div className="stat">
-              <span>CBS + IBS</span>
-              <strong className="money">{formatBRL(das.cbsIbs)}</strong>
-            </div>
-            <div className="stat">
-              <span>Tributos fixos</span>
-              <strong className="money">{formatBRL(das.tributosFixos)}</strong>
-            </div>
-          </div>
+          <p className="muted">Marque o mês depois de pagar e guardar o comprovante. O carimbo EM DIA fica no papel do mês quitado.</p>
           <div className="month-grid">
             {MONTHS_2027.map((month) => {
               const paid = Boolean(store.dasPaid[month.key])
               return (
                 <article className={`month-card ${paid ? 'paid' : ''}`} key={month.key}>
                   <strong>{month.label}</strong>
-                  <p className="muted">Vence {month.due}</p>
-                  {paid ? <span className="pill-paid">EM DIA</span> : <p className="muted">Ainda em aberto</p>}
+                  <p className="muted">Vence {monthDueLabel(month.key)}</p>
+                  {paid ? <InkStamp /> : <p className="muted">Ainda em aberto</p>}
                   <button className="btn btn-ghost" type="button" onClick={() => toggleDas(month.key)}>
                     {paid ? 'Desmarcar' : 'Marcar EM DIA'}
                   </button>
@@ -65,15 +109,7 @@ export function CalendarioPage() {
             })}
           </div>
         </section>
-      ) : (
-        <section className="card">
-          <h2>Rotina do nanoempreendedor</h2>
-          <p className="lede">
-            Sem DAS de MEI. O dever de casa é o controle mensal das receitas, para comprovar o teto, e a
-            guarda dos comprovantes.
-          </p>
-        </section>
-      )}
+      ) : null}
 
       <section className="card">
         <h2>Checklist do perfil</h2>
@@ -84,7 +120,7 @@ export function CalendarioPage() {
               <article className="task" key={task.id}>
                 <div className="row-between">
                   <strong>{task.title}</strong>
-                  {done ? <span className="pill-paid">EM DIA</span> : null}
+                  {done ? <InkStamp /> : null}
                 </div>
                 <p className="muted">{task.detail}</p>
                 <button className="btn btn-ghost" type="button" onClick={() => toggleTask(task.id)}>
@@ -96,25 +132,11 @@ export function CalendarioPage() {
         </div>
       </section>
 
-      <section className="card">
-        <h2>Passo a passo nos portais oficiais</h2>
-        <div className="guide-list">
-          {OFFICIAL_GUIDES.map((guide) => (
-            <article className="guide" key={guide.id}>
-              <h3>{guide.title}</h3>
-              <p className="muted">{guide.summary}</p>
-              <ol className="steps">
-                {guide.steps.map((step) => (
-                  <li key={step}>{step}</li>
-                ))}
-              </ol>
-              <a className="btn btn-primary" href={guide.href} target="_blank" rel="noreferrer">
-                Abrir portal oficial
-              </a>
-            </article>
-          ))}
-        </div>
-      </section>
+      {!store.profile ? (
+        <p className="banner">
+          Faça o <Link to="/diagnostico">diagnóstico</Link> para ajustar valores e esferas ao seu regime.
+        </p>
+      ) : null}
     </>
   )
 }

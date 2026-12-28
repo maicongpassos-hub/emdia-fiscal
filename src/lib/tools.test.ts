@@ -13,6 +13,7 @@ describe('caixa e relatório', () => {
       category: 'comercio',
       amount: 100,
       hasInvoice: true,
+      period: 'diario',
     },
     {
       id: '2',
@@ -21,6 +22,7 @@ describe('caixa e relatório', () => {
       category: 'comercio',
       amount: 50,
       hasInvoice: false,
+      period: 'diario',
     },
     {
       id: '3',
@@ -29,6 +31,7 @@ describe('caixa e relatório', () => {
       category: 'servicos',
       amount: 80,
       hasInvoice: false,
+      period: 'diario',
     },
   ]
   const expenses: ExpenseEntry[] = [

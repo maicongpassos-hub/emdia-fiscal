@@ -4,6 +4,7 @@ import { clearStore, emptyStore, loadStore, normalizeStore, saveStore } from '..
 import type {
   AppStore,
   BusinessCategory,
+  CashPeriod,
   DiagnosisResult,
   ExpenseEntry,
   RevenueEntry,
@@ -28,6 +29,7 @@ type AppStateValue = {
   resetAll: () => void
   saveBusinessCategory: (category: BusinessCategory) => void
   saveCity: (city: string) => void
+  saveCashPeriod: (period: CashPeriod) => void
   addSupplier: (supplier: Omit<Supplier, 'id'>) => void
   deleteSupplier: (id: string) => void
 }
@@ -129,6 +131,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       },
       saveCity: (city) => {
         setStore((current) => persist({ ...current, city: city.trim(), exampleActive: false }))
+      },
+      saveCashPeriod: (period) => {
+        setStore((current) => persist({ ...current, cashPeriod: period }))
       },
       addSupplier: (supplier) => {
         setStore((current) => {

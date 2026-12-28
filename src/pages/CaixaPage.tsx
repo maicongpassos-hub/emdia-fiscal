@@ -1,17 +1,28 @@
 import { useMemo, useRef, useState } from 'react'
+import { CeilingRuler } from '../components/CeilingRuler'
 import {
   EXPENSE_LABEL,
-  MONTH_SHORT,
   buildMonthlyReport,
   cashSummary,
   downloadText,
-  monthlyRevenue,
   toCsv,
 } from '../lib/cash'
-import { formatBRL, formatPercent, parseBRL, todayISO } from '../lib/money'
+import { formatBRL, parseBRL, todayISO } from '../lib/money'
 import { MONTHS_2027 } from '../lib/obligations'
+import {
+  anchorDateForPeriod,
+  compareAmount,
+  formatBRDate,
+  formatPeriodLabel,
+  groupRevenue,
+  nextPeriodDate,
+  PERIOD_LABEL,
+  periodSummary,
+  previousPeriodDate,
+  revenuePeriodLabel,
+} from '../lib/periods'
 import { activeLimit, monthsElapsedIn2027, projectYearEnd, thermometerTone } from '../lib/tax'
-import type { ExpenseCategory, RevenueCategory, RevenueEntry } from '../lib/types'
+import type { CashPeriod, ExpenseCategory, RevenueCategory, RevenueEntry, RevenuePeriod } from '../lib/types'
 import { useAppState } from '../state/AppState'
 
 type RevenueDraft = {
@@ -21,6 +32,7 @@ type RevenueDraft = {
   category: RevenueCategory
   hasInvoice: boolean
   amount: string
+  period: RevenuePeriod
 }
 
 type ExpenseDraft = {
@@ -31,12 +43,15 @@ type ExpenseDraft = {
   amount: string
 }
 
-const emptyRevenue = (): RevenueDraft => ({
+const PERIODS: CashPeriod[] = ['diario', 'semanal', 'mensal']
+
+const emptyRevenue = (period: RevenuePeriod): RevenueDraft => ({
   date: todayISO(),
-  description: '',
+  description: period === 'diario' ? '' : revenuePeriodLabel(period),
   category: 'comercio',
   hasInvoice: false,
   amount: '',
+  period,
 })
 
 const emptyExpense = (): ExpenseDraft => ({
@@ -58,45 +73,51 @@ export function CaixaPage() {
     loadExample,
     restoreStore,
     resetAll,
+    saveCashPeriod,
   } = useAppState()
   const [tab, setTab] = useState<'entradas' | 'despesas'>('entradas')
   const [revenueDraft, setRevenueDraft] = useState<RevenueDraft | null>(null)
   const [expenseDraft, setExpenseDraft] = useState<ExpenseDraft | null>(null)
+  const [cursor, setCursor] = useState(() => todayISO())
   const [monthKey, setMonthKey] = useState(() => todayISO().slice(0, 7))
   const fileRef = useRef<HTMLInputElement>(null)
+  const period = store.cashPeriod
 
   const { limit, label } = activeLimit(store.profile)
-  const summary = cashSummary(store.entries, store.expenses)
+  const annual = cashSummary(store.entries, store.expenses)
   const months = monthsElapsedIn2027(store.entries.map((entry) => entry.date))
-  const ratio = limit > 0 ? summary.gross / limit : 0
+  const ratio = limit > 0 ? annual.gross / limit : 0
   const tone = thermometerTone(ratio)
-  const bars = monthlyRevenue(store.entries)
-  const maxBar = Math.max(...bars, 1)
+  const current = periodSummary(store.entries, store.expenses, cursor, period)
+  const previous = periodSummary(store.entries, store.expenses, previousPeriodDate(cursor, period), period)
+  const groups = groupRevenue(store.entries, period)
   const report = buildMonthlyReport(store.entries, monthKey)
   const monthLabel = MONTHS_2027.find((month) => month.key === monthKey)?.label ?? monthKey
 
   const stats = useMemo(
     () => ({
-      average: months > 0 ? summary.gross / months : 0,
-      projected: projectYearEnd(summary.gross, months),
-      remaining: Math.max(0, limit - summary.gross),
+      average: months > 0 ? annual.gross / months : 0,
+      projected: projectYearEnd(annual.gross, months),
+      remaining: Math.max(0, limit - annual.gross),
     }),
-    [summary.gross, months, limit],
+    [annual.gross, months, limit],
   )
 
   function saveRevenue() {
     if (!revenueDraft) return
     const amount = parseBRL(revenueDraft.amount)
-    if (!revenueDraft.date.startsWith('2027-') || !revenueDraft.description.trim() || amount === null || amount <= 0) {
+    const date = anchorDateForPeriod(revenueDraft.period, revenueDraft.date)
+    if (!date.startsWith('2027-') || !revenueDraft.description.trim() || amount === null || amount <= 0) {
       window.alert('Preencha data de 2027, descrição e um valor maior que zero.')
       return
     }
     const payload = {
-      date: revenueDraft.date,
+      date,
       description: revenueDraft.description.trim(),
       category: revenueDraft.category,
       hasInvoice: revenueDraft.hasInvoice,
       amount,
+      period: revenueDraft.period,
     }
     if (revenueDraft.id) updateEntry({ ...payload, id: revenueDraft.id })
     else addEntry(payload)
@@ -132,11 +153,11 @@ export function CaixaPage() {
 
   return (
     <>
-      <section className="hero">
-        <p className="badge">Caixa e termômetro</p>
-        <h1 className="page-title">O dinheiro da loja, separado do seu.</h1>
-        <p className="lede">O teto de 2027 continua olhando só o faturamento bruto.</p>
-      </section>
+      <header className="masthead">
+        <p className="masthead-kicker">Caixa · {PERIOD_LABEL[period]}</p>
+        <h1 className="page-title">O dinheiro da loja, lançado no ritmo do balcão.</h1>
+        <p className="lede">Anote a venda do dia, o fechamento da semana ou o total do mês. O teto anual soma tudo.</p>
+      </header>
 
       {store.exampleActive ? <p className="banner">Exemplo do mercadinho MEI, com vendas e despesas.</p> : null}
       {tone === 'alert' ? (
@@ -145,54 +166,56 @@ export function CaixaPage() {
         </p>
       ) : null}
 
-      <section className="stat-grid">
-        <article className="stat">
-          <span>Faturamento bruto</span>
-          <strong className="money">{formatBRL(summary.gross)}</strong>
-        </article>
-        <article className="stat">
-          <span>Despesas</span>
-          <strong className="money">{formatBRL(summary.spent)}</strong>
-        </article>
-        <article className={summary.profit >= 0 ? 'stat profit' : 'stat'}>
-          <span>Lucro líquido</span>
-          <strong className={summary.profit >= 0 ? 'money kpi-profit' : 'money'}>{formatBRL(summary.profit)}</strong>
-        </article>
-        <article className="stat">
-          <span>Reserva / pró-labore</span>
-          <strong className="money">{formatBRL(summary.reserve)} / {formatBRL(summary.proLabore)}</strong>
-        </article>
-      </section>
-      <p className="muted">
-        Sugestão de caixa: separe 30% do lucro como reserva do negócio e 50% como pró-labore.
-        O restante fica de capital de giro. O teto anual continua olhando só o faturamento bruto.
-      </p>
+      <div className="segmented three" role="group" aria-label="Visão do caixa">
+        {PERIODS.map((item) => (
+          <button
+            key={item}
+            type="button"
+            aria-pressed={period === item}
+            onClick={() => saveCashPeriod(item)}
+          >
+            {PERIOD_LABEL[item]}
+          </button>
+        ))}
+      </div>
 
       <section className="card">
-        <div className="row-between">
+        <div className="period-nav">
+          <button className="btn btn-ghost" type="button" onClick={() => setCursor(previousPeriodDate(cursor, period))}>
+            Anterior
+          </button>
           <div>
-            <p className="muted">{label}</p>
-            <h2 className="money">{formatBRL(summary.gross)}</h2>
+            <p className="kicker">{PERIOD_LABEL[period]}</p>
+            <h2>{formatPeriodLabel(cursor, period)}</h2>
           </div>
-          <span className="pill">{formatPercent(ratio * 100)}</span>
+          <button className="btn btn-ghost" type="button" onClick={() => setCursor(nextPeriodDate(cursor, period))}>
+            Seguinte
+          </button>
         </div>
-        <div className={`progress ${tone === 'attention' ? 'gold' : tone === 'alert' ? 'ink' : ''}`}>
-          <span style={{ width: `${Math.min(100, ratio * 100)}%` }} />
-        </div>
+        <dl className="ledger">
+          <div>
+            <dt>Faturamento</dt>
+            <dd className="money">{formatBRL(current.gross)}</dd>
+          </div>
+          <div>
+            <dt>Despesas</dt>
+            <dd className="money">{formatBRL(current.spent)}</dd>
+          </div>
+          <div>
+            <dt>Lucro líquido</dt>
+            <dd className={current.profit >= 0 ? 'money kpi-profit' : 'money'}>{formatBRL(current.profit)}</dd>
+          </div>
+        </dl>
+        <p className="muted">Faturamento {compareAmount(current.gross, previous.gross)}.</p>
         <p className="muted">
-          Folga de {formatBRL(stats.remaining)}. Média {formatBRL(stats.average)}. Projeção {formatBRL(stats.projected)}.
+          Sugestão deste período: se o lucro for positivo, separe 30% de reserva e 50% de pró-labore.
         </p>
-        <div className="chart" aria-label="Faturamento mensal de 2027">
-          {bars.map((value, index) => (
-            <div className="chart-col" key={MONTH_SHORT[index]}>
-              <div className="chart-bar-wrap">
-                <div className="chart-bar" style={{ height: `${Math.max(4, (value / maxBar) * 100)}%` }} />
-              </div>
-              <span>{MONTH_SHORT[index]}</span>
-            </div>
-          ))}
-        </div>
       </section>
+
+      <CeilingRuler gross={annual.gross} limit={limit} label={label} ratio={ratio} />
+      <p className="muted">
+        Folga anual de {formatBRL(stats.remaining)}. Média {formatBRL(stats.average)}. Projeção {formatBRL(stats.projected)}.
+      </p>
 
       <section className="card">
         <div className="segmented">
@@ -206,38 +229,47 @@ export function CaixaPage() {
         <button
           className="btn btn-primary"
           type="button"
-          onClick={() => (tab === 'entradas' ? setRevenueDraft(emptyRevenue()) : setExpenseDraft(emptyExpense()))}
+          onClick={() => (tab === 'entradas' ? setRevenueDraft(emptyRevenue(period === 'mensal' ? 'mensal' : period === 'semanal' ? 'semanal' : 'diario')) : setExpenseDraft(emptyExpense()))}
         >
-          {tab === 'entradas' ? 'Lançar venda' : 'Lançar despesa'}
+          {tab === 'entradas' ? 'Lançar faturamento' : 'Lançar despesa'}
         </button>
+        {tab === 'entradas' ? (
+          <p className="muted">Histórico agrupado pela visão {PERIOD_LABEL[period].toLowerCase()}, do mais recente para o mais antigo.</p>
+        ) : null}
 
         {tab === 'entradas' ? (
-          store.entries.length === 0 ? (
-            <p className="empty">Nenhuma venda ainda.</p>
+          groups.length === 0 ? (
+            <p className="empty">Nenhum faturamento ainda.</p>
           ) : (
             <div className="entry-list">
-              {store.entries
-                .slice()
-                .sort((a, b) => b.date.localeCompare(a.date))
-                .map((entry) => (
-                  <RevenueRow
-                    key={entry.id}
-                    entry={entry}
-                    onEdit={() =>
-                      setRevenueDraft({
-                        id: entry.id,
-                        date: entry.date,
-                        description: entry.description,
-                        category: entry.category,
-                        hasInvoice: entry.hasInvoice,
-                        amount: entry.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
-                      })
-                    }
-                    onDelete={() => {
-                      if (window.confirm('Excluir esta venda?')) deleteEntry(entry.id)
-                    }}
-                  />
-                ))}
+              {groups.map((group) => (
+                <section className="period-group" key={group.key}>
+                  <div className="row-between">
+                    <strong>{group.label}</strong>
+                    <strong className="money">{formatBRL(group.total)}</strong>
+                  </div>
+                  {group.items.map((entry) => (
+                    <RevenueRow
+                      key={entry.id}
+                      entry={entry}
+                      onEdit={() =>
+                        setRevenueDraft({
+                          id: entry.id,
+                          date: entry.date,
+                          description: entry.description,
+                          category: entry.category,
+                          hasInvoice: entry.hasInvoice,
+                          amount: entry.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+                          period: entry.period,
+                        })
+                      }
+                      onDelete={() => {
+                        if (window.confirm('Excluir este lançamento?')) deleteEntry(entry.id)
+                      }}
+                    />
+                  ))}
+                </section>
+              ))}
             </div>
           )
         ) : store.expenses.length === 0 ? (
@@ -253,7 +285,7 @@ export function CaixaPage() {
                     <div>
                       <strong>{entry.description}</strong>
                       <p className="muted">
-                        {entry.date.split('-').reverse().join('/')} · {EXPENSE_LABEL[entry.category]}
+                        {formatBRDate(entry.date)} · {EXPENSE_LABEL[entry.category]}
                       </p>
                     </div>
                     <strong className="money">{formatBRL(entry.amount)}</strong>
@@ -374,9 +406,27 @@ export function CaixaPage() {
       {revenueDraft ? (
         <div className="sheet-backdrop" onClick={() => setRevenueDraft(null)}>
           <div className="sheet" onClick={(event) => event.stopPropagation()}>
-            <h2>{revenueDraft.id ? 'Editar venda' : 'Nova venda'}</h2>
+            <h2>{revenueDraft.id ? 'Editar faturamento' : 'Novo faturamento'}</h2>
+            <div className="segmented three">
+              {(['diario', 'semanal', 'mensal'] as RevenuePeriod[]).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={revenueDraft.period === item}
+                  onClick={() =>
+                    setRevenueDraft({
+                      ...revenueDraft,
+                      period: item,
+                      description: nextRevenueDescription(revenueDraft.description, revenueDraft.period, item),
+                    })
+                  }
+                >
+                  {item === 'diario' ? 'Hoje / Data' : item === 'semanal' ? 'Semana' : 'Mês'}
+                </button>
+              ))}
+            </div>
             <div className="field">
-              <label htmlFor="data">Data</label>
+              <label htmlFor="data">{revenueDraft.period === 'mensal' ? 'Um dia do mês' : revenueDraft.period === 'semanal' ? 'Um dia da semana' : 'Data'}</label>
               <input id="data" type="date" min="2027-01-01" max="2027-12-31" value={revenueDraft.date} onChange={(event) => setRevenueDraft({ ...revenueDraft, date: event.target.value })} />
             </div>
             <div className="field">
@@ -395,7 +445,7 @@ export function CaixaPage() {
               <label htmlFor="valor">Valor</label>
               <input id="valor" inputMode="decimal" value={revenueDraft.amount} onChange={(event) => setRevenueDraft({ ...revenueDraft, amount: event.target.value })} />
             </div>
-            <button className="btn btn-primary" type="button" onClick={saveRevenue}>Salvar venda</button>
+            <button className="btn btn-primary" type="button" onClick={saveRevenue}>Salvar lançamento</button>
           </div>
         </div>
       ) : null}
@@ -432,6 +482,12 @@ export function CaixaPage() {
   )
 }
 
+function nextRevenueDescription(current: string, from: RevenuePeriod, to: RevenuePeriod): string {
+  const defaults = new Set(['', revenuePeriodLabel('diario'), revenuePeriodLabel('semanal'), revenuePeriodLabel('mensal')])
+  if (!defaults.has(current) && current !== revenuePeriodLabel(from)) return current
+  return to === 'diario' ? '' : revenuePeriodLabel(to)
+}
+
 function RevenueRow({
   entry,
   onEdit,
@@ -447,7 +503,7 @@ function RevenueRow({
         <div>
           <strong>{entry.description}</strong>
           <p className="muted">
-            {entry.date.split('-').reverse().join('/')} · {entry.category === 'comercio' ? 'Comércio' : 'Serviços'} · {entry.hasInvoice ? 'Com nota' : 'Sem nota'}
+            {formatBRDate(entry.date)} · {revenuePeriodLabel(entry.period)} · {entry.category === 'comercio' ? 'Comércio' : 'Serviços'} · {entry.hasInvoice ? 'Com nota' : 'Sem nota'}
           </p>
         </div>
         <strong className="money">{formatBRL(entry.amount)}</strong>

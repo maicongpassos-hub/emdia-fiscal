@@ -1,4 +1,4 @@
-import type { Regime } from './types'
+import type { Regime } from './types.ts'
 
 export const MONTHS_2027 = [
   { key: '2027-01', label: 'Janeiro', due: '20/02/2027' },

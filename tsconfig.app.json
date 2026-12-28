@@ -23,5 +23,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"],
-  "exclude": ["src/lib/tax.test.ts", "src/lib/tools.test.ts", "src/lib/advisor.test.ts", "src/lib/pages.test.ts"]
+  "exclude": ["src/lib/tax.test.ts", "src/lib/tools.test.ts", "src/lib/advisor.test.ts", "src/lib/pages.test.ts", "src/lib/periods.test.ts", "src/lib/agenda.test.ts"]
 }

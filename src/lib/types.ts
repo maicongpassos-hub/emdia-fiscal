@@ -11,6 +11,9 @@ export type BusinessCategory =
 export type Employees = 0 | 1 | 2 | 3
 export type Regime = 'nano' | 'mei' | 'mei-formalizar' | 'simples'
 export type RevenueCategory = 'comercio' | 'servicos'
+export type CashPeriod = 'diario' | 'semanal' | 'mensal'
+export type RevenuePeriod = CashPeriod
+export type TaxSphere = 'federal' | 'estadual' | 'municipal'
 export type ThermometerTone = 'safe' | 'attention' | 'alert'
 export type ExpenseCategory =
   | 'fornecedores'
@@ -52,6 +55,7 @@ export type RevenueEntry = {
   category: RevenueCategory
   amount: number
   hasInvoice: boolean
+  period: RevenuePeriod
 }
 
 export type ExpenseEntry = {
@@ -83,6 +87,7 @@ export type AppStore = {
   businessCategory: BusinessCategory | null
   city: string
   suppliers: Supplier[]
+  cashPeriod: CashPeriod
 }
 
 export type FaqItem = {
