@@ -637,6 +637,15 @@ h1, h2, h3, p, .lede, .muted { overflow-wrap: anywhere; }
   padding-top: 4px;
 }
 
+.home-share { padding-top: 2px; }
+
+.prelaunch-card {
+  display: grid;
+  gap: 8px;
+}
+
+.prelaunch-card p { margin: 0; }
+
 .plan-card {
   background: var(--card);
   border: 1px solid var(--line);

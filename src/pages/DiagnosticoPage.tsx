@@ -4,6 +4,7 @@ import { Monogram } from '../components/Brand'
 import { LegalNote } from '../components/LegalNote'
 import { formatBRL, parseBRL } from '../lib/money'
 import { diagnosisShareUrl } from '../lib/pages'
+import { whatsappInviteUrl } from '../lib/share'
 import { classify, decodeAnswers, encodeAnswers, RAMO_LABEL } from '../lib/tax'
 import type { DiagnosisAnswers, Employees, Ramo } from '../lib/types'
 import { useAppState } from '../state/AppState'
@@ -241,7 +242,10 @@ export function DiagnosticoPage() {
             >
               {saved ? 'Perfil salvo no painel' : 'Salvar no meu painel'}
             </button>
-            <button className="btn btn-gold" type="button" onClick={() => void shareResult()}>
+            <a className="btn btn-gold" href={whatsappInviteUrl()} target="_blank" rel="noopener noreferrer">
+              Indicar no WhatsApp
+            </a>
+            <button className="btn btn-ghost" type="button" onClick={() => void shareResult()}>
               {copied ? 'Link copiado' : 'Compartilhar resultado'}
             </button>
             <button

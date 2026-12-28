@@ -1,8 +1,20 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { checkoutUrlOrNull, LAUNCH_CONFIG } from '../lib/launchConfig'
+
+type PrelaunchKind = 'founder' | 'pro-monthly' | 'pro-annual' | null
 
 export function PlanosPage() {
-  const [founderNote, setFounderNote] = useState(false)
+  const [prelaunch, setPrelaunch] = useState<PrelaunchKind>(null)
+
+  function openCheckout(url: string, fallback: PrelaunchKind) {
+    const checkout = checkoutUrlOrNull(url)
+    if (checkout) {
+      window.open(checkout, '_blank', 'noopener,noreferrer')
+      return
+    }
+    setPrelaunch(fallback)
+  }
 
   return (
     <>
@@ -40,6 +52,14 @@ export function PlanosPage() {
           <li>Simulador de Funcionários</li>
           <li>Consultor por Ramo com Comparador de Fornecedores</li>
         </ul>
+        <div className="actions">
+          <button className="btn btn-primary" type="button" onClick={() => openCheckout(LAUNCH_CONFIG.proMonthlyCheckoutUrl, 'pro-monthly')}>
+            Quero o Pro mensal (R$ 19,90/mês)
+          </button>
+          <button className="btn btn-ghost" type="button" onClick={() => openCheckout(LAUNCH_CONFIG.proAnnualCheckoutUrl, 'pro-annual')}>
+            Quero o Pro anual (R$ 179,00/ano)
+          </button>
+        </div>
       </section>
 
       <section className="plan-card plan-founder">
@@ -49,14 +69,25 @@ export function PlanosPage() {
         <p className="muted">
           Preço de fundador para quem entrar na lista agora. Ainda não cobramos cartão.
         </p>
-        <button className="btn btn-gold" type="button" onClick={() => setFounderNote(true)}>
-          Quero entrar no Lote de Fundador
+        <button
+          className="btn btn-gold"
+          type="button"
+          onClick={() => openCheckout(LAUNCH_CONFIG.founderCheckoutUrl, 'founder')}
+        >
+          Quero entrar no Lote de Fundador (R$ 14,90/mês)
         </button>
-        {founderNote ? (
-          <p className="banner" role="status">
-            Pré-lançamento: anotamos o seu interesse. Nesta fase de teste nada é cobrado e nenhum cartão é pedido.
-            Quando o Lote de Fundador abrir, avisamos por aqui.
-          </p>
+        {prelaunch ? (
+          <aside className="banner prelaunch-card" role="status">
+            <strong>Pré-lançamento: tudo liberado de graça.</strong>
+            <p>
+              Nesta fase de teste aberto, o EmDia inteiro está liberado para avaliação. Nada é cobrado e nenhum cartão é pedido.
+            </p>
+            <p>
+              {prelaunch === 'founder'
+                ? 'Para garantir o preço de fundador de R$ 14,90/mês, fique de olho nesta tela. Quando o checkout abrir, o botão leva direto ao pagamento do Lote de Fundador.'
+                : 'Quando o checkout do EmDia Pro abrir, este botão leva direto ao pagamento. Até lá, use o aplicativo à vontade.'}
+            </p>
+          </aside>
         ) : null}
       </section>
 

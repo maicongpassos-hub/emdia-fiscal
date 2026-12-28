@@ -13,6 +13,7 @@ import {
   periodSummary,
   previousPeriodDate,
 } from '../lib/periods'
+import { whatsappInviteUrl } from '../lib/share'
 import { activeLimit, REGIME_LABEL, thermometerTone } from '../lib/tax'
 import type { CashPeriod } from '../lib/types'
 import { useAppState } from '../state/AppState'
@@ -194,6 +195,11 @@ export function HomePage() {
       <p className="home-planos">
         <Link to="/planos">Planos do EmDia</Link>
         <span className="muted"> · Grátis, Pro e Lote de Fundador</span>
+      </p>
+      <p className="home-share">
+        <a className="btn btn-ghost" href={whatsappInviteUrl()} target="_blank" rel="noopener noreferrer">
+          Indicar no WhatsApp
+        </a>
       </p>
     </>
   )
