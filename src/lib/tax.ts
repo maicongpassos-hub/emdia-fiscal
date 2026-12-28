@@ -138,7 +138,7 @@ function buildResult(
         ? 'Você pode seguir como pessoa física, com teto de R$ 220 mil.'
         : 'Você pode seguir como pessoa física, com teto abaixo de R$ 55 mil.',
       summary:
-        'Pela LC 214/2025 e pelo Decreto 13.140/2026, o nanoempreendedor é a pessoa física sem MEI dentro do limite de 2027. Fica isento de CBS e IBS e dispensado de CNPJ e de nota fiscal desses tributos até 31/12/2028. O Imposto de Renda e a contribuição ao INSS seguem as regras próprias da pessoa física.',
+        'O nanoempreendedor é a pessoa física sem MEI dentro do limite de 2027. Não paga CBS (contribuição federal nova) nem IBS (imposto novo) e, até 31/12/2028, não precisa de CNPJ nem de nota desses tributos. Imposto de Renda e INSS (aposentadoria) seguem as regras da pessoa física.',
       limitLabel: answers.isDriver
         ? 'Teto nano 2027 para app, táxi e entrega'
         : 'Teto nano 2027',
@@ -161,12 +161,12 @@ function buildResult(
       title: 'MEI em 2027',
       headline: 'Seu enquadramento cabe no MEI, com teto de R$ 110 mil.',
       summary:
-        'A LC 238/2026 fixa o limite do MEI em R$ 110.000 em 2027 e em R$ 140.000 em 2028, com até 2 empregados. O DAS continua mensal e fixo: INSS mais até R$ 7,00 de tributos, já com R$ 1,00 de CBS/IBS. Nas vendas a consumidor pessoa física, a DASN-Simei pode valer como documento fiscal.',
+        'Em 2027 o MEI pode vender até R$ 110.000 e ter até 2 empregados. Em 2028 o limite previsto é R$ 140.000. O DAS (guia mensal única) continua fixo: INSS mais até R$ 7,00 de impostos, já com R$ 1,00 de CBS/IBS. Na venda para pessoa física, a DASN-Simei (declaração anual) pode valer como documento.',
       limitLabel: 'Teto MEI 2027',
       reasons,
       nextSteps: [
-        `Pague o DAS até o dia 20. Referência de 2027 para o seu ramo: ${formatMoney(das.total)} (INSS ${formatMoney(das.inss)} + tributos fixos ${formatMoney(das.tributosFixos)}).`,
-        'Entregue a DASN-Simei da receita de 2026 até 31 de maio de 2027.',
+        `Pague o DAS (guia mensal) até o dia 20. Referência de 2027 para o seu ramo: ${formatMoney(das.total)} (INSS ${formatMoney(das.inss)} + impostos fixos ${formatMoney(das.tributosFixos)}).`,
+        'Entregue a DASN-Simei (declaração anual) da receita de 2026 até 31 de maio de 2027.',
         'Registre as receitas brutas do mês e guarde os comprovantes.',
         'Se vender para outra empresa, emita a nota pedida pelo cliente.',
       ],
@@ -179,14 +179,14 @@ function buildResult(
       title: 'Hora de formalizar o MEI',
       headline: 'Você ainda cabe no MEI, mas precisa de CNPJ para 2027.',
       summary:
-        'Sem MEI, a faixa acima do nanoempreendedor deixa de ter a dispensa de CNPJ e de nota. Em 2027, o MEI aceita até R$ 110.000 por ano e até 2 empregados, com DAS fixo e DASN-Simei. A formalização é gratuita no Portal do Empreendedor.',
+        'Sem MEI, quem passou do nano perde a dispensa de CNPJ e de nota. Em 2027 o MEI aceita até R$ 110.000 por ano e até 2 empregados, com DAS (guia mensal) fixo e DASN-Simei (declaração anual). Abrir o MEI é de graça no Portal do Empreendedor.',
       limitLabel: 'Teto MEI 2027',
       reasons,
       nextSteps: [
         'Confira se a sua atividade está na lista do MEI.',
         'Abra o MEI no Portal do Empreendedor ou no App MEI, com a conta gov.br.',
         'Depois de formalizar, volte ao EmDia e salve o perfil como MEI.',
-        'Comece a pagar o DAS no mês seguinte à abertura e acompanhe o teto de R$ 110.000.',
+        'Comece a pagar o DAS (guia mensal) no mês seguinte à abertura e acompanhe o limite de R$ 110.000.',
       ],
     }
   }
@@ -200,7 +200,7 @@ function buildResult(
     limitLabel: 'Referência de microempresa',
     reasons,
     nextSteps: [
-      'Procure um contador registrado no CRC antes de mudar de regime.',
+      'Procure um contador com CRC (registro profissional) antes de mudar de regime.',
       'Peça a comparação entre Simples tradicional e Simples Híbrido, olhando clientes pessoa jurídica e créditos de IBS/CBS.',
       'Separe notas, extratos e contratos desde já para a migração.',
       'O EmDia continua útil para organizar o faturamento, mas não substitui a escrituração formal.',

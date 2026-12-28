@@ -90,6 +90,12 @@ export type AppStore = {
   cashPeriod: CashPeriod
 }
 
+export type OfficialSource = {
+  label: string
+  organ: string
+  url: string
+}
+
 export type FaqItem = {
   id: string
   topic: string
@@ -97,6 +103,7 @@ export type FaqItem = {
   keywords: string[]
   answer: string
   steps: string[]
+  sources: OfficialSource[]
 }
 
 export type MonthlyReport = {

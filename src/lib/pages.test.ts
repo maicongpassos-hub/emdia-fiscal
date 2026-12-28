@@ -6,6 +6,7 @@ describe('GitHub Pages routing', () => {
   it('keeps the project subpath as the app root', () => {
     assert.equal(appRootPath('/emdia-fiscal/'), '/emdia-fiscal/')
     assert.equal(appRootPath('/emdia-fiscal/diagnostico'), '/emdia-fiscal/')
+    assert.equal(appRootPath('/emdia-fiscal/planos'), '/emdia-fiscal/')
     assert.equal(appRootPath('/diagnostico'), '/')
   })
 

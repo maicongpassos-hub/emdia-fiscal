@@ -1,8 +1,9 @@
 import { formatBRL, todayISO } from './money.ts'
 import { MONTHS_2027 } from './obligations.ts'
 import { sectorGuide } from './sectors.ts'
+import { OFFICIAL_SOURCES } from './sources.ts'
 import { dasBreakdown, REGIME_LABEL } from './tax.ts'
-import type { AppStore, Ramo, Regime, TaxSphere } from './types.ts'
+import type { AppStore, OfficialSource, Ramo, Regime, TaxSphere } from './types.ts'
 
 export const DAS_RECIPIENT_CNPJ = '00.394.460/0058-87'
 export const PGMEI_URL =
@@ -62,6 +63,7 @@ export type AgendaItem = {
   portalName: string
   href: string
   steps: string[]
+  sources: OfficialSource[]
   stampId?: string
 }
 
@@ -111,10 +113,10 @@ export function regimeForStore(store: AppStore): Regime | null {
 
 function dasPaymentSteps(monthLabel: string): string[] {
   return [
-    'Abra o PGMEI no Portal do Simples Nacional ou o App MEI oficial. O endereço certo contém receita.fazenda.gov.br.',
-    'Entre com o CNPJ do MEI. No App MEI, use também a conta gov.br.',
-    `Escolha o ano de 2027 e a competência de ${monthLabel}.`,
-    'Gere o DAS e confira o código de barras ou o QR Code do Pix.',
+    'Abra o PGMEI (site oficial da Receita para gerar o boleto) ou o App MEI. O endereço certo contém receita.fazenda.gov.br.',
+    'Entre com o CNPJ (cadastro da empresa) do MEI. No App MEI, use também a conta gov.br.',
+    `Escolha o ano de 2027 e o mês de ${monthLabel}.`,
+    'Gere o DAS (a guia mensal única) e confira o código de barras ou o QR Code do Pix.',
     `Antes de pagar, confira se o recebedor é a Receita Federal / Secretaria do Tesouro Nacional, CNPJ ${DAS_RECIPIENT_CNPJ}. Qualquer outro nome ou CNPJ é golpe.`,
     'Pague no banco, guarde o comprovante e marque EM DIA aqui no EmDia.',
   ]
@@ -135,18 +137,19 @@ export function agendaItemsForStore(store: AppStore): AgendaItem[] {
       id: 'nano-controle',
       sphere: 'federal',
       title: 'Controle de receitas do nanoempreendedor',
-      amountLabel: 'Sem DAS de MEI',
+      amountLabel: 'Sem DAS (guia mensal do MEI)',
       dueLabel: 'Todo fechamento de mês',
       summary:
-        'Pessoa física no teto do nano não paga o DAS do MEI. O dever de casa é anotar o bruto e guardar comprovantes para provar o limite de 2027.',
+        'Quem é nano, pessoa física dentro do limite, não paga o DAS (guia mensal do MEI). O dever de casa é anotar tudo o que entrou e guardar comprovantes para provar o limite de 2027.',
       portalName: 'Página oficial do nanoempreendedor',
       href: 'https://www.gov.br/memp/pt-br/prospera-mei/nanomei',
       steps: [
         'Anote no Caixa toda venda do dia, da semana ou o fechamento do mês.',
         'Guarde Pix, extrato e caderno de vendas.',
         'Se a receita se aproximar do teto, refaça o diagnóstico e avalie o MEI.',
-        'O Imposto de Renda e o INSS da pessoa física seguem as regras próprias, fora do DAS.',
+        'O Imposto de Renda e o INSS (aposentadoria) da pessoa física seguem as regras próprias, fora do DAS.',
       ],
+      sources: [OFFICIAL_SOURCES.lc214, OFFICIAL_SOURCES.decreto13140],
       stampId: 'nano-controle',
     })
     return items
@@ -156,19 +159,20 @@ export function agendaItemsForStore(store: AppStore): AgendaItem[] {
     items.push({
       id: 'simples-das',
       sphere: 'federal',
-      title: 'DAS do Simples Nacional',
-      amountLabel: 'Valor da apuração do contador',
+      title: 'DAS (guia mensal) do Simples Nacional',
+      amountLabel: 'Valor da conta do contador',
       dueLabel: 'Em regra, dia 20 do mês seguinte',
       summary:
-        'Na microempresa o DAS não é fixo como no MEI. O contador com CRC apura o mês e gera a guia no PGDAS-D.',
+        'Na microempresa o DAS (guia mensal) não é fixo como no MEI. O contador com CRC (registro profissional) faz a conta do mês e gera o boleto no site do Simples Nacional.',
       portalName: 'Portal do Simples Nacional',
       href: PGDAS_URL,
       steps: [
         'Separe notas, extratos e o faturamento do mês.',
-        'Peça ao contador a apuração e a guia do DAS.',
+        'Peça ao contador a conta do mês e o boleto do DAS (guia mensal).',
         'Confira o recebedor oficial antes de pagar e guarde o comprovante.',
         'Marque EM DIA somente depois do pagamento confirmado.',
       ],
+      sources: [OFFICIAL_SOURCES.lc123, OFFICIAL_SOURCES.simplesNacional],
     })
   } else if (paysDas) {
     items.push({
@@ -178,10 +182,11 @@ export function agendaItemsForStore(store: AppStore): AgendaItem[] {
       amountLabel: `${formatBRL(das.inss)} de INSS + ${formatBRL(das.cbs)} de CBS`,
       dueLabel: 'Todo dia 20, na guia única do DAS',
       summary:
-        'A parte federal do DAS junta a contribuição de 5% do salário mínimo com a CBS de 2027. O pagamento sai numa guia só, junto com o restante do seu ramo.',
-      portalName: 'PGMEI — Portal do Simples Nacional',
+        'A parte federal do DAS (guia mensal única) junta o INSS (aposentadoria), 5% do salário mínimo, com a CBS (contribuição federal nova) de 2027. Você paga tudo numa guia só.',
+      portalName: 'PGMEI (site da Receita para gerar o boleto)',
       href: PGMEI_URL,
       steps: dasPaymentSteps('cada mês'),
+      sources: [OFFICIAL_SOURCES.lc123, OFFICIAL_SOURCES.simplesNacional],
     })
   }
 
@@ -193,10 +198,11 @@ export function agendaItemsForStore(store: AppStore): AgendaItem[] {
       amountLabel: `${formatBRL(das.icms)} de ICMS + ${formatBRL(das.ibs)} de IBS`,
       dueLabel: 'Todo dia 20, dentro do mesmo DAS',
       summary:
-        'No comércio, o MEI recolhe R$ 1,00 de ICMS e a fatia estadual do IBS de 2027 dentro do DAS. Não existe boleto separado da SEFAZ para esse valor fixo.',
-      portalName: 'PGMEI — Portal do Simples Nacional',
+        'No comércio, o MEI paga R$ 1,00 de ICMS (imposto do estado) e a fatia do IBS (imposto novo) dentro do DAS (guia mensal). Não existe boleto separado da SEFAZ (secretaria da fazenda do estado) para esse valor fixo.',
+      portalName: 'PGMEI (site da Receita para gerar o boleto)',
       href: PGMEI_URL,
       steps: dasPaymentSteps('cada mês'),
+      sources: [OFFICIAL_SOURCES.lc214, OFFICIAL_SOURCES.simplesNacional],
     })
   }
 
@@ -207,16 +213,17 @@ export function agendaItemsForStore(store: AppStore): AgendaItem[] {
       title: 'Quando olhar a SEFAZ do estado',
       amountLabel: 'Sem valor fixo no EmDia',
       dueLabel: 'Antes de emitir NF-e ou comprar de outro estado',
-      summary: `Consulte a ${sefaz.name} quando precisar de Inscrição Estadual para comércio, quando comprar de outro estado e puder haver DIFAL, ou quando for emitir NF-e. O DAS mensal não substitui essa consulta.`,
+      summary: `Consulte a ${sefaz.name} quando precisar de inscrição estadual para vender mercadoria, quando comprar de outro estado, ou quando for emitir nota de produto. O DAS (guia mensal) não substitui essa consulta.`,
       portalName: sefaz.name,
       href: sefaz.href,
       steps: [
-        'Abra o portal oficial da SEFAZ do estado. O endereço termina em .gov.br.',
-        'Confira se o comércio precisa de Inscrição Estadual para emitir nota de mercadoria.',
-        'Se a compra veio de outro estado, pergunte à SEFAZ ou ao contador se há DIFAL.',
-        'Para NF-e, use o emissor indicado pela SEFAZ e guarde o XML e o DANFE.',
+        'Abra o portal oficial da SEFAZ (secretaria da fazenda) do estado. O endereço termina em .gov.br.',
+        'Confira se o comércio precisa de inscrição estadual para emitir nota de mercadoria.',
+        'Se a compra veio de outro estado, pergunte à SEFAZ ou ao contador se há imposto extra nessa compra.',
+        'Para nota de produto, use o emissor indicado pela SEFAZ e guarde o arquivo e o papel da nota.',
         'Não pague guia estadual recebida por WhatsApp sem conferir o portal oficial.',
       ],
+      sources: [OFFICIAL_SOURCES.notaMei, OFFICIAL_SOURCES.lc123],
       stampId: 'sefaz-consulta',
     })
   }
@@ -229,10 +236,11 @@ export function agendaItemsForStore(store: AppStore): AgendaItem[] {
       amountLabel: `${formatBRL(das.iss)} de ISS`,
       dueLabel: 'Todo dia 20, dentro do mesmo DAS',
       summary:
-        'Na prestação de serviço, o MEI recolhe R$ 5,00 de ISS dentro do DAS. A prefeitura não manda um carnê separado desse valor fixo.',
-      portalName: 'PGMEI — Portal do Simples Nacional',
+        'Na prestação de serviço, o MEI paga R$ 5,00 de ISS (imposto da prefeitura) dentro do DAS (guia mensal). A prefeitura não manda um carnê separado desse valor fixo.',
+      portalName: 'PGMEI (site da Receita para gerar o boleto)',
       href: PGMEI_URL,
       steps: dasPaymentSteps('cada mês'),
+      sources: [OFFICIAL_SOURCES.lc123, OFFICIAL_SOURCES.simplesNacional],
     })
   }
 
@@ -240,20 +248,21 @@ export function agendaItemsForStore(store: AppStore): AgendaItem[] {
     items.push({
       id: 'nfse',
       sphere: 'municipal',
-      title: 'Portal Nacional da NFS-e',
+      title: 'Portal Nacional da NFS-e (nota de serviço)',
       amountLabel: 'Emissão gratuita',
       dueLabel: 'Quando o cliente pedir nota de serviço',
       summary:
-        'Serviço para empresa, órgão público ou cliente que exige nota sai no Portal Nacional da NFS-e ou no app NFS-e Mobile.',
+        'Serviço para empresa, órgão público ou cliente que exige nota sai no Portal Nacional da NFS-e (nota fiscal de serviço) ou no aplicativo oficial.',
       portalName: 'Portal Nacional da NFS-e',
       href: NFSE_URL,
       steps: [
-        'Abra o Portal Nacional da NFS-e ou o Emissor Nacional.',
+        'Abra o Portal Nacional da NFS-e (nota de serviço) ou o Emissor Nacional.',
         'Entre com gov.br ou certificado digital.',
         'Escolha emissão simplificada ou completa.',
         'Informe o CPF ou CNPJ do cliente, o serviço e o valor.',
         'Emita a nota, envie ao cliente e guarde o arquivo.',
       ],
+      sources: [OFFICIAL_SOURCES.nfse, OFFICIAL_SOURCES.notaMei],
       stampId: 'nfse-rotina',
     })
   }
@@ -262,19 +271,20 @@ export function agendaItemsForStore(store: AppStore): AgendaItem[] {
     items.push({
       id: 'dasn',
       sphere: 'federal',
-      title: 'DASN-Simei — declaração anual',
+      title: 'DASN-Simei (declaração anual do MEI)',
       amountLabel: 'Declaração, sem DAS extra',
       dueLabel: 'Até 31/05/2027',
       summary:
-        'Declare a receita bruta de 2026 até 31 de maio de 2027. O recibo também ajuda a documentar vendas a pessoa física.',
-      portalName: 'DASN-Simei',
+        'Declare tudo o que vendeu em 2026 até 31 de maio de 2027. O recibo também ajuda a comprovar vendas a pessoa física.',
+      portalName: 'DASN-Simei (site da declaração anual)',
       href: DASN_URL,
       steps: [
-        'Some o faturamento de 2026, separando comércio e serviços se for o caso.',
-        'Abra a DASN-Simei e informe o CNPJ.',
+        'Some tudo o que vendeu em 2026, separando comércio e serviços se for o caso.',
+        'Abra a DASN-Simei (declaração anual) e informe o CNPJ.',
         'Preencha a receita, envie e salve o recibo.',
         'Marque EM DIA no EmDia depois de guardar o comprovante.',
       ],
+      sources: [OFFICIAL_SOURCES.secom2027, OFFICIAL_SOURCES.simplesNacional],
       stampId: 'mei-dasn-2026',
     })
   }
@@ -284,9 +294,9 @@ export function agendaItemsForStore(store: AppStore): AgendaItem[] {
       id: 'formalizar',
       sphere: 'federal',
       title: 'Abrir o MEI antes de pagar o DAS',
-      amountLabel: 'Formalização gratuita',
+      amountLabel: 'Abertura gratuita',
       dueLabel: 'Antes da rotina mensal de 2027',
-      summary: 'Sem CNPJ, a faixa acima do nano precisa formalizar no Portal do Empreendedor.',
+      summary: 'Sem CNPJ (cadastro da empresa), quem passou do limite do nano precisa abrir o MEI no Portal do Empreendedor.',
       portalName: 'Portal do Empreendedor',
       href: PORTAL_EMPREENDEDOR_URL,
       steps: [
@@ -295,6 +305,7 @@ export function agendaItemsForStore(store: AppStore): AgendaItem[] {
         'Conclua a formalização e guarde o CCMEI.',
         'Volte ao EmDia, salve o perfil como MEI e comece o DAS no mês seguinte.',
       ],
+      sources: [OFFICIAL_SOURCES.portalEmpreendedor, OFFICIAL_SOURCES.lc238],
       stampId: 'formalizar-mei',
     })
   }
@@ -311,8 +322,8 @@ export function nextDueForStore(store: AppStore, today = todayISO()): NextDue {
     return {
       title: 'Fechar o controle de receitas do mês',
       dueLabel: 'Último dia do mês',
-      amountLabel: 'Sem DAS de MEI',
-      detail: 'O nanoempreendedor acompanha o teto pelo faturamento bruto anotado no Caixa.',
+      amountLabel: 'Sem DAS (guia mensal do MEI)',
+      detail: 'O nanoempreendedor acompanha o limite do ano pelo total vendido, anotado no Caixa.',
       href: 'https://www.gov.br/memp/pt-br/prospera-mei/nanomei',
       overdue: false,
     }
@@ -335,8 +346,8 @@ export function nextDueForStore(store: AppStore, today = todayISO()): NextDue {
     return {
       title: open ? `DAS do Simples · ${open.label}` : 'DAS do Simples em dia',
       dueLabel: open ? formatBRDate(dueISO) : 'Sem mês em aberto',
-      amountLabel: 'Conforme a apuração do contador',
-      detail: 'A microempresa confirma o valor no PGDAS-D com o contador CRC.',
+      amountLabel: 'Conforme a conta do contador',
+      detail: 'A microempresa confirma o valor com o contador CRC (registro profissional).',
       href: PGDAS_URL,
       overdue: Boolean(open && dueISO < today),
     }
@@ -352,7 +363,7 @@ export function nextDueForStore(store: AppStore, today = todayISO()): NextDue {
         title: `DAS de ${openMonth.label}`,
         dueLabel: formatBRDate(dueISO),
         amountLabel: formatBRL(das.total),
-        detail: `${REGIME_LABEL[regime ?? 'mei']} · INSS, tributos do ramo e CBS/IBS na mesma guia.`,
+        detail: `${REGIME_LABEL[regime ?? 'mei']} · DAS (guia mensal única) com INSS, imposto do ramo e CBS/IBS no mesmo boleto.`,
         href: PGMEI_URL,
         overdue: dueISO < today,
       }
@@ -361,10 +372,10 @@ export function nextDueForStore(store: AppStore, today = todayISO()): NextDue {
 
   if (dasnOpen) {
     return {
-      title: 'DASN-Simei da receita de 2026',
+      title: 'DASN-Simei (declaração anual) da receita de 2026',
       dueLabel: '31/05/2027',
       amountLabel: 'Declaração anual',
-      detail: 'Entrega no sistema da DASN-Simei, com o CNPJ do MEI.',
+      detail: 'Entrega no site da DASN-Simei, com o CNPJ do MEI.',
       href: DASN_URL,
       overdue: today > '2027-05-31',
     }
@@ -374,7 +385,7 @@ export function nextDueForStore(store: AppStore, today = todayISO()): NextDue {
     title: 'Agenda em dia',
     dueLabel: 'Nada em aberto',
     amountLabel: formatBRL(0),
-    detail: 'Os DAS de 2027 e a DASN-Simei já estão marcados.',
+    detail: 'Os DAS (guias mensais) de 2027 e a DASN-Simei (declaração anual) já estão marcados.',
     href: PGMEI_URL,
     overdue: false,
   }

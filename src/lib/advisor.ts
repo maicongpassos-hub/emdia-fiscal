@@ -2,8 +2,9 @@ import { cashSummary } from './cash.ts'
 import { formatBRL, formatPercent } from './money.ts'
 import { sectorGuide } from './sectors.ts'
 import { bestSupplierId } from './suppliers.ts'
+import { OFFICIAL_SOURCES } from './sources.ts'
 import { REGIME_LABEL } from './tax.ts'
-import type { AppStore } from './types.ts'
+import type { AppStore, OfficialSource, Regime } from './types.ts'
 
 export type AdvisorAction = {
   label: string
@@ -16,6 +17,7 @@ export type AdvisorReply = {
   text: string
   steps: string[]
   actions: AdvisorAction[]
+  sources?: OfficialSource[]
 }
 
 export type AdvisorContext = {
@@ -51,6 +53,10 @@ export const localAdvisor: AdvisorEngine = {
     const text = normalize(message)
     if (matches(text, ['fornecedor', 'atacado', 'distribuid', 'comprar'])) return suppliersReply(context)
     if (matches(text, ['precif', 'preco', 'markup', 'margem', 'maquininha'])) return pricingReply(context)
+    if (matches(text, ['crc', 'contador', 'contabilidade', 'balanco', 'folha'])) return crcReply(context)
+    if (matches(text, ['nano', 'nanoempreendedor', 'teto', 'enquadr']) || /\bmei\b/.test(text)) {
+      return regimeReply(context)
+    }
     if (matches(text, ['imposto', 'das', 'icms', 'iss', 'cnae', '2027', 'nota'])) return taxReply(context)
     if (matches(text, ['separar', 'pessoal', 'prolabore', 'pro-labore', 'conta da loja'])) return splitReply(context)
     if (matches(text, ['lucro', 'melhorar', 'margem', 'caixa'])) return profitReply(context)
@@ -106,9 +112,10 @@ function taxReply(context: AdvisorContext): AdvisorReply {
   if (!guide) {
     return {
       title: 'Impostos 2027 do ramo',
-      text: `Seu perfil está como ${regime}. Escolha o ramo para eu mostrar CNAE típico, DAS e regra de nota.`,
-      steps: ['Toque na categoria do comércio.', 'Confira o CNAE no Portal do Empreendedor.', 'O valor oficial do DAS sai no PGMEI.'],
+      text: `Seu perfil está como ${regime}. Escolha o ramo para eu mostrar o CNAE (código da atividade), o DAS (guia mensal) e a regra de nota.`,
+      steps: ['Toque na categoria do comércio.', 'Confira o CNAE no Portal do Empreendedor.', 'O valor oficial do DAS sai no PGMEI (site da Receita para gerar o boleto).'],
       actions: [{ label: 'Fazer diagnóstico', to: '/diagnostico' }],
+      sources: [OFFICIAL_SOURCES.lc214, OFFICIAL_SOURCES.simplesNacional],
     }
   }
   return {
@@ -116,9 +123,62 @@ function taxReply(context: AdvisorContext): AdvisorReply {
     text: `${guide.dasSummary} Seu enquadramento salvo: ${regime}.`,
     steps: [...guide.reformHighlights.slice(0, 2), ...guide.invoiceRules.slice(0, 2)],
     actions: [
-      { label: 'Ver agenda do DAS', to: '/calendario' },
+      { label: 'Ver agenda do DAS (guia mensal)', to: '/calendario' },
       { label: 'Abrir diagnóstico', to: '/diagnostico' },
     ],
+    sources: taxSourcesForRegime(context.store.profile?.regime ?? null),
+  }
+}
+
+function taxSourcesForRegime(regime: Regime | null): OfficialSource[] {
+  if (regime === 'nano') return [OFFICIAL_SOURCES.lc214, OFFICIAL_SOURCES.decreto13140]
+  if (regime === 'simples') return [OFFICIAL_SOURCES.lc214, OFFICIAL_SOURCES.dl9295]
+  return [OFFICIAL_SOURCES.lc238, OFFICIAL_SOURCES.simplesNacional]
+}
+
+function crcReply(context: AdvisorContext): AdvisorReply {
+  const regime = context.store.profile ? REGIME_LABEL[context.store.profile.regime] : 'ainda sem diagnóstico'
+  return {
+    title: 'Limite do EmDia e o contador CRC',
+    text: `Seu perfil está como ${regime}. O EmDia organiza vendas, limite do ano e prazos do nano e do MEI. Folha de pagamento, livros da empresa e assinatura de papéis ficam com o contador com CRC (registro profissional).`,
+    steps: [
+      'Use o EmDia para anotar as vendas e marcar o DAS (guia mensal) enquanto estiver no nano ou no MEI.',
+      'Se o diagnóstico apontar Simples Nacional, procure um contador com CRC antes de mudar.',
+      'Não use o aplicativo para assinar balanço, folha ou declaração de empresa.',
+    ],
+    actions: [{ label: 'Abrir diagnóstico', to: '/diagnostico' }],
+    sources: [OFFICIAL_SOURCES.dl9295, OFFICIAL_SOURCES.lc123],
+  }
+}
+
+function regimeReply(context: AdvisorContext): AdvisorReply {
+  const profile = context.store.profile
+  if (!profile) {
+    return {
+      title: 'Nano, MEI e tetos de 2027',
+      text: 'Em 2027, o nanoempreendedor fica até R$ 55.000 (R$ 220.000 para motorista, taxista e entregador). O MEI pode faturar até R$ 110.000. Faça o diagnóstico para cruzar o seu faturamento com essas faixas.',
+      steps: [
+        'Some a receita bruta do ano, inclusive Pix e dinheiro.',
+        'Informe se já tem MEI, se é motorista de app e quantos empregados tem.',
+        'Salve o resultado para a Agenda e o Caixa usarem o mesmo teto.',
+      ],
+      actions: [{ label: 'Fazer diagnóstico', to: '/diagnostico' }],
+      sources: [OFFICIAL_SOURCES.lc214, OFFICIAL_SOURCES.lc238],
+    }
+  }
+  return {
+    title: `Enquadramento 2027 · ${REGIME_LABEL[profile.regime]}`,
+    text: `${profile.headline} ${profile.summary}`,
+    steps: [
+      `Teto de referência: ${profile.limitLabel}.`,
+      'Acompanhe o acumulado no Caixa, não só o mês.',
+      'Se a faixa mudar, refaça o diagnóstico antes de emitir DAS ou nota.',
+    ],
+    actions: [
+      { label: 'Ver o Caixa', to: '/caixa' },
+      { label: 'Abrir diagnóstico', to: '/diagnostico' },
+    ],
+    sources: taxSourcesForRegime(profile.regime),
   }
 }
 
@@ -132,7 +192,7 @@ function splitReply(context: AdvisorContext): AdvisorReply {
         : 'Enquanto o lucro não aparece, trate todo Pix da venda como dinheiro da loja e pague um valor fixo para a casa, mesmo que pequeno.',
     steps: [
       'Receba venda só na conta ou no Pix da loja.',
-      'Pague fornecedor, aluguel, DAS e maquininha com esse dinheiro.',
+      'Pague fornecedor, aluguel, DAS (guia mensal) e maquininha com esse dinheiro.',
       'Transfira o pró-labore uma vez por semana, com valor combinado.',
       'O que sobrar depois da reserva fica de capital de giro.',
     ],
@@ -173,7 +233,7 @@ function fallbackReply(context: AdvisorContext): AdvisorReply {
       : 'Escolha o ramo e, se quiser, a cidade. Aí eu cruzo o guia 2027 com o que já está no seu Caixa.',
     steps: [
       'Use um dos atalhos abaixo.',
-      'Ou pergunte com palavras do balcão, como fornecedor, DAS, preço ou lucro.',
+      'Ou pergunte com palavras do balcão, como fornecedor, DAS (guia mensal), preço ou lucro.',
     ],
     actions: [{ label: 'Abrir o Caixa', to: '/caixa' }],
   }

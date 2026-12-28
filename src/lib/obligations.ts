@@ -125,13 +125,13 @@ export function tasksForRegime(regime: Regime | null): Task[] {
     return [
       {
         id: 'simples-contador',
-        title: 'Contratar contador com CRC',
-        detail: 'ME no Simples Nacional precisa de escrituração, apuração e, quando houver equipe, folha. O EmDia não substitui esse trabalho.',
+        title: 'Contratar contador com CRC (registro profissional)',
+        detail: 'Empresa no Simples Nacional precisa de livros, conta mensal e, quando houver equipe, folha. O EmDia não substitui esse trabalho.',
       },
       {
         id: 'simples-hibrido',
         title: 'Avaliar Simples tradicional ou híbrido',
-        detail: 'Peça a conta de IBS e CBS dentro do DAS versus regime regular, olhando clientes e créditos.',
+        detail: 'Peça a conta de IBS e CBS dentro do DAS (guia mensal) ou separados, olhando clientes e créditos.',
       },
       {
         id: 'simples-notas',
@@ -144,8 +144,8 @@ export function tasksForRegime(regime: Regime | null): Task[] {
   return [
     {
       id: 'mei-dasn-2026',
-      title: 'DASN-Simei da receita de 2026 até 31/05/2027',
-      detail: 'Declare o faturamento do ano anterior. O recibo fica guardado com os documentos do MEI.',
+      title: 'DASN-Simei (declaração anual) da receita de 2026 até 31/05/2027',
+      detail: 'Declare tudo o que vendeu no ano anterior. Guarde o recibo com os documentos do MEI.',
     },
     {
       id: 'mei-registro',
@@ -154,13 +154,13 @@ export function tasksForRegime(regime: Regime | null): Task[] {
     },
     {
       id: 'mei-dasn-fisica',
-      title: 'DASN-Simei como documento nas vendas a pessoa física',
-      detail: 'Para consumidor final sem CNPJ, a declaração anual pode valer como documento fiscal. Venda para empresa continua pedindo nota.',
+      title: 'DASN-Simei (declaração anual) como documento nas vendas a pessoa física',
+      detail: 'Para consumidor sem CNPJ, a declaração anual pode valer como documento. Venda para empresa continua pedindo nota.',
     },
     {
       id: 'mei-empregado',
       title: 'Se houver empregado, manter a folha em dia',
-      detail: 'Até 2 empregados, com salário mínimo ou piso. Guia e encargos do empregado não se misturam com o DAS do titular.',
+      detail: 'Até 2 empregados, com salário mínimo ou piso. A guia do empregado não se mistura com o DAS (guia mensal) do MEI.',
     },
   ]
 }

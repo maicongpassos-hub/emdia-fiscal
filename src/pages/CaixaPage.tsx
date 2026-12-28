@@ -155,14 +155,14 @@ export function CaixaPage() {
     <>
       <header className="masthead">
         <p className="masthead-kicker">Caixa · {PERIOD_LABEL[period]}</p>
-        <h1 className="page-title">O dinheiro da loja, lançado no ritmo do balcão.</h1>
-        <p className="lede">Anote a venda do dia, o fechamento da semana ou o total do mês. O teto anual soma tudo.</p>
+        <h1 className="page-title">O dinheiro da loja, anotado no ritmo do balcão.</h1>
+        <p className="lede">Anote a venda do dia, o fechamento da semana ou o total do mês. O limite do ano soma tudo.</p>
       </header>
 
       {store.exampleActive ? <p className="banner">Exemplo do mercadinho MEI, com vendas e despesas.</p> : null}
       {tone === 'alert' ? (
         <p className="alert-banner">
-          <strong>Limite em alerta.</strong> O faturamento bruto passou de 90% do teto anual.
+          <strong>Limite quase no fim.</strong> Você já passou de 90% do limite do ano.
         </p>
       ) : null}
 
@@ -194,27 +194,27 @@ export function CaixaPage() {
         </div>
         <dl className="ledger">
           <div>
-            <dt>Faturamento</dt>
+            <dt>O que entrou</dt>
             <dd className="money">{formatBRL(current.gross)}</dd>
           </div>
           <div>
-            <dt>Despesas</dt>
+            <dt>O que saiu</dt>
             <dd className="money">{formatBRL(current.spent)}</dd>
           </div>
           <div>
-            <dt>Lucro líquido</dt>
+            <dt>O que sobrou</dt>
             <dd className={current.profit >= 0 ? 'money kpi-profit' : 'money'}>{formatBRL(current.profit)}</dd>
           </div>
         </dl>
-        <p className="muted">Faturamento {compareAmount(current.gross, previous.gross)}.</p>
+        <p className="muted">O que entrou {compareAmount(current.gross, previous.gross)}.</p>
         <p className="muted">
-          Sugestão deste período: se o lucro for positivo, separe 30% de reserva e 50% de pró-labore.
+          Se sobrar dinheiro neste período, separe 30% de reserva da loja e 50% para o seu pró-labore (o seu pagamento).
         </p>
       </section>
 
       <CeilingRuler gross={annual.gross} limit={limit} label={label} ratio={ratio} />
       <p className="muted">
-        Folga anual de {formatBRL(stats.remaining)}. Média {formatBRL(stats.average)}. Projeção {formatBRL(stats.projected)}.
+        Ainda cabem {formatBRL(stats.remaining)} no limite do ano. Média por mês: {formatBRL(stats.average)}. Se o ritmo continuar, o ano fecha perto de {formatBRL(stats.projected)}.
       </p>
 
       <section className="card">
@@ -231,7 +231,7 @@ export function CaixaPage() {
           type="button"
           onClick={() => (tab === 'entradas' ? setRevenueDraft(emptyRevenue(period === 'mensal' ? 'mensal' : period === 'semanal' ? 'semanal' : 'diario')) : setExpenseDraft(emptyExpense()))}
         >
-          {tab === 'entradas' ? 'Lançar faturamento' : 'Lançar despesa'}
+          {tab === 'entradas' ? 'Anotar venda' : 'Anotar despesa'}
         </button>
         {tab === 'entradas' ? (
           <p className="muted">Histórico agrupado pela visão {PERIOD_LABEL[period].toLowerCase()}, do mais recente para o mais antigo.</p>
@@ -323,9 +323,9 @@ export function CaixaPage() {
       </section>
 
       <section className="card">
-        <h2>Relatório Mensal de Receitas Brutas</h2>
+        <h2>Relatório do mês: tudo o que entrou</h2>
         <p className="muted">
-          Formato de controle do MEI: revenda de mercadorias e prestação de serviços, com e sem documento fiscal.
+          Controle do MEI: vendas de mercadoria e de serviço, com nota e sem nota.
         </p>
         <div className="field">
           <label htmlFor="mes-relatorio">Mês de 2027</label>
@@ -400,7 +400,7 @@ export function CaixaPage() {
         <ReportTable report={report} monthLabel={monthLabel} profileName={store.profile?.title ?? 'Empreendedor'} />
         <p>Local e data: ______________________________</p>
         <p>Assinatura do empresário: ______________________________</p>
-        <p>Documento de organização gerado pelo EmDia. Não substitui a escrituração nem o contador CRC.</p>
+        <p>Documento de organização gerado pelo EmDia. Não substitui a escrituração nem o contador com CRC (registro profissional).</p>
       </div>
 
       {revenueDraft ? (

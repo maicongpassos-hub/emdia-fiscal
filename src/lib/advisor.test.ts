@@ -64,4 +64,16 @@ describe('consultor local', () => {
     assert.equal(createAdvisor().id, 'local')
     assert.equal(createAdvisor({ apiKey: 'depois' }).id, 'llm')
   })
+
+  it('cita fonte oficial nas respostas de imposto, teto e CRC', () => {
+    const store = buildExampleStore()
+    const tax = localAdvisor.reply('Impostos 2027 do meu ramo', { store })
+    const teto = localAdvisor.reply('Qual o teto do MEI em 2027?', { store })
+    const crc = localAdvisor.reply('Quando eu preciso de contador CRC?', { store })
+    for (const reply of [tax, teto, crc]) {
+      assert.ok((reply.sources?.length ?? 0) >= 1)
+      assert.ok(reply.sources?.every((source) => source.url.startsWith('https://') && source.url.includes('.gov.br')))
+    }
+    assert.match(crc.sources?.map((source) => source.url).join(' ') ?? '', /del9295/)
+  })
 })

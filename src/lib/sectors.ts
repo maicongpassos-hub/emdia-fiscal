@@ -31,7 +31,7 @@ function dasLine(ramo: Ramo): string {
   if (das.icms) parts.push(`ICMS ${formatPlain(das.icms)}`)
   if (das.iss) parts.push(`ISS ${formatPlain(das.iss)}`)
   parts.push(`CBS/IBS ${formatPlain(das.cbsIbs)}`)
-  return `${parts.join(' + ')} = ${formatPlain(das.total)} por mês no MEI 2027.`
+  return `DAS (guia mensal única) do MEI em 2027: ${parts.join(' + ')} = ${formatPlain(das.total)} por mês.`
 }
 
 function formatPlain(value: number): string {

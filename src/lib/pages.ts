@@ -6,6 +6,7 @@ export const APP_ROUTE_SEGMENTS = [
   'ferramentas',
   'consultor',
   'duvidas',
+  'planos',
 ] as const
 
 export type PagesLocation = {

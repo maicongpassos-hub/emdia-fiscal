@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { OfficialSources } from '../components/OfficialSources'
 import { createAdvisor, QUICK_PROMPTS, type AdvisorReply } from '../lib/advisor'
 import { cashSummary } from '../lib/cash'
-import { askEmdia, FAQ_TOPICS, searchFaq } from '../lib/faq'
+import { askEmdia, FAQ_TOPICS, FAQ_VERIFIED_DATE, searchFaq } from '../lib/faq'
 import { formatBRL, formatPercent, parseBRL } from '../lib/money'
 import { BUSINESS_CATEGORIES, sectorGuide } from '../lib/sectors'
 import { bestSupplierId, MAX_SUPPLIERS, supplierSearchLinks } from '../lib/suppliers'
@@ -88,13 +89,13 @@ export function ConsultorPage() {
         <p className="badge">Consultor EmDia</p>
         <h1 className="page-title">Guia do ramo, preço e fornecedor.</h1>
         <p className="lede">
-          Orientação de balcão com o seu perfil, a cidade e o Caixa. Tudo fica neste aparelho.
+          Pergunte como no balcão. O consultor olha o seu perfil, a cidade e o Caixa. Tudo fica neste aparelho.
         </p>
       </section>
 
       <section className="card">
         <h2>Categoria do comércio</h2>
-        <p className="muted">O ramo fica salvo no perfil e alimenta o guia fiscal 2027.</p>
+        <p className="muted">O ramo fica salvo e monta o guia de impostos de 2027.</p>
         <div className="choice-grid">
           {BUSINESS_CATEGORIES.map((item) => (
             <button
@@ -148,7 +149,7 @@ export function ConsultorPage() {
           </div>
           <p className="muted">{guide.margin.note}</p>
           <div>
-            <h3>CNAEs típicos</h3>
+            <h3>CNAE (código da atividade)</h3>
             <ul className="steps">
               {guide.cnaes.map((cnae) => (
                 <li key={cnae.code}>
@@ -158,7 +159,7 @@ export function ConsultorPage() {
             </ul>
           </div>
           <div>
-            <h3>Pós-reforma 2027</h3>
+            <h3>O que muda em 2027</h3>
             <ul className="steps">
               {guide.reformHighlights.map((item) => (
                 <li key={item}>{item}</li>
@@ -181,7 +182,7 @@ export function ConsultorPage() {
       <section className="card">
         <h2>Consultor EmDia</h2>
         <p className="muted">
-          Motor local, sem custo de API. Ele lê regime, ramo, cidade e o Caixa. A mesma porta fica pronta para um modelo pago depois.
+          O consultor funciona neste aparelho, sem internet paga. Ele lê o seu perfil, o ramo, a cidade e o Caixa.
         </p>
         <div className="chip-wrap">
           {QUICK_PROMPTS.map((prompt) => (
@@ -214,6 +215,7 @@ export function ConsultorPage() {
                         ) : null,
                       )}
                     </div>
+                    {item.reply.sources ? <OfficialSources sources={item.reply.sources} /> : null}
                   </>
                 ) : null}
               </article>
@@ -313,11 +315,14 @@ export function ConsultorPage() {
 
       <section className="card">
         <h2>Base de perguntas 2027</h2>
+        <p className="muted fontes-note">
+          Todas as respostas citam a norma ou portal oficial do governo · conferido em {FAQ_VERIFIED_DATE}
+        </p>
         <input
           className="search-input"
           value={faqQuery}
           onChange={(event) => setFaqQuery(event.target.value)}
-          placeholder="Buscar por teto, IBS, contador..."
+          placeholder="Buscar por limite, DAS, contador..."
         />
         <div className="filter-row">
           {FAQ_TOPICS.map((item) => (
@@ -358,6 +363,7 @@ function FaqCard({ item, open, onToggle }: { item: FaqItem; open: boolean; onTog
               <li key={step}>{step}</li>
             ))}
           </ol>
+          <OfficialSources sources={item.sources} />
         </>
       ) : null}
     </article>

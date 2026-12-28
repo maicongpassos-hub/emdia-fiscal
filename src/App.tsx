@@ -6,6 +6,7 @@ import { DiagnosticoPage } from './pages/DiagnosticoPage'
 import { ConsultorPage } from './pages/ConsultorPage'
 import { FerramentasPage } from './pages/FerramentasPage'
 import { HomePage } from './pages/HomePage'
+import { PlanosPage } from './pages/PlanosPage'
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
         <Route path="/calendario" element={<CalendarioPage />} />
         <Route path="/ferramentas" element={<FerramentasPage />} />
         <Route path="/consultor" element={<ConsultorPage />} />
+        <Route path="/planos" element={<PlanosPage />} />
         <Route path="/duvidas" element={<Navigate to="/consultor" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

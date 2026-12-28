@@ -5,7 +5,7 @@ export const EXPENSE_LABEL: Record<ExpenseCategory, string> = {
   aluguel: 'Aluguel',
   energia: 'Energia/Internet',
   maquininha: 'Taxas de maquininha',
-  das: 'DAS/Impostos',
+  das: 'DAS (guia mensal) e impostos',
   outros: 'Outros',
 }
 

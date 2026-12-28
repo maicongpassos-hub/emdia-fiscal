@@ -504,6 +504,99 @@ h1, h2, h3, p, .lede, .muted { overflow-wrap: anywhere; }
 
 .steps { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--muted); }
 
+.month-due {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+
+.month-due-list { display: grid; gap: 14px; }
+
+.month-due-item {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.month-ok, .month-alert {
+  border-radius: 8px;
+  padding: 12px 14px;
+  line-height: 1.45;
+}
+
+.month-ok {
+  background: var(--mint);
+  color: var(--green-deep);
+}
+
+.month-alert {
+  background: var(--gold-soft);
+  color: var(--ink);
+  border: 1px solid rgba(230, 168, 0, 0.35);
+}
+
+.fontes-note { margin-top: 4px; }
+
+.fontes-oficiais {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0 2px;
+  border-top: 1px dashed var(--line);
+}
+
+.fontes-kicker {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--green-deep);
+}
+
+.fontes-oficiais ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.fontes-oficiais a {
+  display: grid;
+  gap: 2px;
+  color: var(--green);
+  text-decoration: none;
+}
+
+.fontes-oficiais a:hover,
+.fontes-oficiais a:focus-visible {
+  color: var(--green-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fonte-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.fonte-arrow {
+  font-size: 0.85em;
+  opacity: 0.72;
+}
+
+.fonte-organ {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
 .legal {
   background: var(--gold-soft);
   border: 1px solid rgba(230, 168, 0, 0.35);
@@ -512,7 +605,55 @@ h1, h2, h3, p, .lede, .muted { overflow-wrap: anywhere; }
   font-size: 0.92rem;
   line-height: 1.45;
   color: var(--ink);
+  display: grid;
+  gap: 10px;
 }
+
+.legal-terms-btn {
+  justify-self: start;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--green-deep);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.trial-badge {
+  width: fit-content;
+  border: 1px solid var(--line);
+  background: var(--mint);
+  color: var(--green-deep);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.home-planos {
+  padding-top: 4px;
+}
+
+.plan-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px;
+  display: grid;
+  gap: 10px;
+}
+
+.plan-pro { box-shadow: inset 3px 0 0 var(--green); }
+
+.plan-founder {
+  background: var(--gold-soft);
+  border-color: rgba(230, 168, 0, 0.45);
+}
+
+.plan-price { font-size: 1.45rem; }
 
 .wizard-steps { display: flex; gap: 6px; }
 .wizard-steps span {
@@ -709,4 +850,10 @@ h1, h2, h3, p, .lede, .muted { overflow-wrap: anywhere; }
   }
   .print-sheet td:last-child, .print-sheet th:last-child { text-align: right; white-space: nowrap; }
   .print-sheet p { margin: 8px 0; }
+  .print-sheet h2 { font-size: 16px; margin: 18px 0 8px; }
+  .print-sheet h3 { font-size: 14px; margin: 14px 0 6px; }
+  .print-sheet ol, .print-sheet ul { margin: 6px 0 10px 18px; padding: 0; }
+  .print-sheet li { margin: 4px 0; }
+  .print-sheet a { color: #0d6e49; }
+  .print-sheet td:last-child, .print-sheet th:last-child { text-align: left; white-space: normal; }
 }

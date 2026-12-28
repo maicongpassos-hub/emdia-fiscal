@@ -30,8 +30,12 @@ export function FerramentasPage() {
       <section className="hero">
         <p className="badge">Ferramentas</p>
         <h1 className="page-title">Contas rápidas do balcão.</h1>
-        <p className="lede">Preço de venda, maquininha e simulação de funcionário no MEI 2027.</p>
-        <Link className="btn btn-ghost" to="/diagnostico">Abrir diagnóstico 2027</Link>
+        <p className="lede">Veja o preço de venda, a taxa da maquininha e quanto custa um funcionário no MEI em 2027.</p>
+        <p className="trial-badge">Versão de teste aberta — tudo liberado para avaliação</p>
+        <div className="actions">
+          <Link className="btn btn-ghost" to="/diagnostico">Descobrir meu enquadramento</Link>
+          <Link className="btn btn-ghost" to="/planos">Ver planos do EmDia</Link>
+        </div>
       </section>
 
       <section className="card">
@@ -74,7 +78,7 @@ export function FerramentasPage() {
 
       <section className="card">
         <h2>Funcionário no MEI 2027</h2>
-        <p className="muted">Até 2 empregados, pela LC 238/2026. A conta abaixo é uma reserva de caixa, não a folha oficial.</p>
+        <p className="muted">Em 2027 o MEI pode ter até 2 empregados. A conta abaixo é uma reserva de caixa, não a folha oficial.</p>
         <div className="segmented">
           <button type="button" aria-pressed={employees === 1} onClick={() => setEmployees(1)}>1 empregado</button>
           <button type="button" aria-pressed={employees === 2} onClick={() => setEmployees(2)}>2 empregados</button>
@@ -85,8 +89,8 @@ export function FerramentasPage() {
         </div>
         <div className="stat-grid">
           <div className="stat"><span>Salários</span><strong className="money">{formatBRL(Math.round(hire.salary * hire.employees * 100) / 100)}</strong></div>
-          <div className="stat"><span>INSS patronal 3%</span><strong className="money">{formatBRL(hire.inssPatronal)}</strong></div>
-          <div className="stat"><span>FGTS 8%</span><strong className="money">{formatBRL(hire.fgts)}</strong></div>
+          <div className="stat"><span>INSS da loja (3%)</span><strong className="money">{formatBRL(hire.inssPatronal)}</strong></div>
+          <div className="stat"><span>FGTS (8% do salário)</span><strong className="money">{formatBRL(hire.fgts)}</strong></div>
           <div className="stat"><span>Férias + 1/3</span><strong className="money">{formatBRL(hire.feriasProvision)}</strong></div>
           <div className="stat"><span>13º provisionado</span><strong className="money">{formatBRL(hire.decimoProvision)}</strong></div>
           <div className="stat"><span>Custo mensal de caixa</span><strong className="money">{formatBRL(hire.monthlyCash)}</strong></div>
@@ -94,7 +98,7 @@ export function FerramentasPage() {
           <div className="stat profit"><span>Reserva anual</span><strong className="money">{formatBRL(hire.annualReserve)}</strong></div>
         </div>
         <p className="banner">
-          Na hora de registrar o empregado, use o eSocial e confirme a conta com um contador CRC. O EmDia não substitui a folha.
+          Na hora de registrar o empregado, use o eSocial (sistema do governo para a carteira) e confirme a conta com um contador com CRC (registro profissional). O EmDia não substitui a folha.
         </p>
       </section>
     </>

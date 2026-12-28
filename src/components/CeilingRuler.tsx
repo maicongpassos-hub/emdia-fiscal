@@ -34,7 +34,7 @@ export function CeilingRuler({
         <span className="ruler-needle" style={{ left: `${pct}%` }} />
       </div>
       <p className="muted">
-        {label}. {formatPercent(pct)} do teto. A régua soma todo o faturamento bruto de 2027, seja lançado no dia, na semana ou no mês.
+        {label}. Você já usou {formatPercent(pct)} do limite. A régua soma tudo o que entrou em 2027, no dia, na semana ou no mês.
       </p>
     </section>
   )
